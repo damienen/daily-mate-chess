@@ -21,108 +21,105 @@ const currentUsername = () => reddit.getCurrentUsername().then((u) => u ?? null,
 /** One name for the leaderboard member and the `me` lookup: the username, else the user id. */
 const memberName = async (userId: string) => (await currentUsername()) ?? userId;
 
-export function createApi() {
-  const api = new Hono();
+export const api = new Hono();
 
-  const puzzleN = (today = puzzleNumber(Date.now())) => {
-    const n = (context.postData as { n?: unknown } | undefined)?.n;
-    return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : today;
+const puzzleN = (today = puzzleNumber(Date.now())) => {
+  const n = (context.postData as { n?: unknown } | undefined)?.n;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : today;
+};
+
+api.get('/init', async (c) => {
+  const today = puzzleNumber(Date.now());
+  const n = puzzleN(today);
+  const p = puzzleFor(n);
+  const userId = context.userId;
+  const username = userId ? await currentUsername() : null;
+  const res: InitResponse = {
+    n,
+    fen: p.fen,
+    side: p.side,
+    par: p.par,
+    today,
+    loggedIn: userId !== undefined,
+    username,
+    player: userId ? await getPlayer(n, userId) : { tries: 0, solved: false, moves: null },
+    streak: userId ? await getStreak(userId, today) : { current: 0, best: 0 },
   };
+  return c.json(res);
+});
 
-  api.get('/init', async (c) => {
-    const today = puzzleNumber(Date.now());
-    const n = puzzleN(today);
-    const p = puzzleFor(n);
-    const userId = context.userId;
-    const username = userId ? await currentUsername() : null;
-    const res: InitResponse = {
+api.post('/try', async (c) => {
+  const userId = context.userId;
+  const tries = userId ? await recordTry(puzzleN(), userId) : 0;
+  return c.json<TryResponse>({ tries });
+});
+
+api.post('/win', async (c) => {
+  const userId = context.userId;
+  if (!userId) return c.json<WinResponse>({ ok: false, reason: 'logged-out' });
+  const moves = await readMoves(c.req.raw);
+  if (!moves) return c.json<WinResponse>({ ok: false, reason: 'illegal' });
+  const today = puzzleNumber(Date.now());
+  const n = puzzleN(today);
+  const player = await getPlayer(n, userId);
+  if (player.tries === 0) return c.json<WinResponse>({ ok: false, reason: 'not-started' });
+  const member = await memberName(userId);
+  if (player.solved) {
+    // Idempotent: repairs a leaderboard row lost to a crash between the claim and the zAdd.
+    await recordWin({ n, today, userId, username: member, moves: player.moves ?? moves.length, nowMs: Date.now() });
+    return c.json<WinResponse>({
+      ok: true,
+      tries: player.tries,
+      moves: player.moves ?? moves.length,
+      streak: await getStreak(userId, today),
+      results: await getResults(n, member),
+    });
+  }
+  try {
+    const verdict = await verifyWin(
+      puzzleFor(n).fen,
+      moves,
+      withBudget(cachedReply(), Date.now() + VERIFY_BUDGET_MS),
+    );
+    if (!verdict.ok) return c.json<WinResponse>(verdict);
+    const { tries, streak } = await recordWin({
       n,
-      fen: p.fen,
-      side: p.side,
-      par: p.par,
       today,
-      loggedIn: userId !== undefined,
-      username,
-      player: userId ? await getPlayer(n, userId) : { tries: 0, solved: false, moves: null },
-      streak: userId ? await getStreak(userId, today) : { current: 0, best: 0 },
-    };
-    return c.json(res);
-  });
+      userId,
+      username: member,
+      moves: verdict.moves,
+      nowMs: Date.now(),
+    });
+    return c.json<WinResponse>({
+      ok: true,
+      tries,
+      moves: verdict.moves,
+      streak,
+      results: await getResults(n, member),
+    });
+  } catch (e) {
+    if (!(e instanceof BusyError)) console.error('win failed', e);
+    return c.json<WinResponse>({ ok: false, reason: 'busy' });
+  }
+});
 
-  api.post('/try', async (c) => {
-    const userId = context.userId;
-    const tries = userId ? await recordTry(puzzleN(), userId) : 0;
-    return c.json<TryResponse>({ tries });
-  });
-
-  api.post('/win', async (c) => {
-    const userId = context.userId;
-    if (!userId) return c.json<WinResponse>({ ok: false, reason: 'logged-out' });
-    const moves = await readMoves(c.req.raw);
-    if (!moves) return c.json<WinResponse>({ ok: false, reason: 'illegal' });
-    const today = puzzleNumber(Date.now());
-    const n = puzzleN(today);
-    const player = await getPlayer(n, userId);
-    if (player.tries === 0) return c.json<WinResponse>({ ok: false, reason: 'not-started' });
-    const member = await memberName(userId);
-    if (player.solved) {
-      // Idempotent: repairs a leaderboard row lost to a crash between the claim and the zAdd.
-      await recordWin({ n, today, userId, username: member, moves: player.moves ?? moves.length, nowMs: Date.now() });
-      return c.json<WinResponse>({
-        ok: true,
-        tries: player.tries,
-        moves: player.moves ?? moves.length,
-        streak: await getStreak(userId, today),
-        results: await getResults(n, member),
-      });
-    }
-    try {
-      const verdict = await verifyWin(
-        puzzleFor(n).fen,
-        moves,
-        withBudget(cachedReply(), Date.now() + VERIFY_BUDGET_MS),
-      );
-      if (!verdict.ok) return c.json<WinResponse>(verdict);
-      const { tries, streak } = await recordWin({
-        n,
-        today,
-        userId,
-        username: member,
-        moves: verdict.moves,
-        nowMs: Date.now(),
-      });
-      return c.json<WinResponse>({
-        ok: true,
-        tries,
-        moves: verdict.moves,
-        streak,
-        results: await getResults(n, member),
-      });
-    } catch (e) {
-      if (!(e instanceof BusyError)) console.error('win failed', e);
-      return c.json<WinResponse>({ ok: false, reason: 'busy' });
-    }
-  });
-
-  api.post('/reply', async (c) => {
-    const moves = await readMoves(c.req.raw);
-    if (!moves) return c.json<ReplyResponse>({ ok: false, reason: 'illegal' });
-    try {
-      const n = puzzleN();
-      return c.json(
-        await nextReply(puzzleFor(n).fen, moves, withBudget(cachedReply(), Date.now() + VERIFY_BUDGET_MS)),
-      );
-    } catch (e) {
-      if (!(e instanceof BusyError)) console.error('reply failed', e);
-      return c.json<ReplyResponse>({ ok: false, reason: 'busy' });
-    }
-  });
-
-  api.get('/results', async (c) => {
+api.post('/reply', async (c) => {
+  const moves = await readMoves(c.req.raw);
+  if (!moves) return c.json<ReplyResponse>({ ok: false, reason: 'illegal' });
+  try {
     const n = puzzleN();
-    const userId = context.userId;
-    return c.json(await getResults(n, userId ? await memberName(userId) : null));
-  });
+    return c.json(
+      await nextReply(puzzleFor(n).fen, moves, withBudget(cachedReply(), Date.now() + VERIFY_BUDGET_MS)),
+    );
+  } catch (e) {
+    if (!(e instanceof BusyError)) console.error('reply failed', e);
+    return c.json<ReplyResponse>({ ok: false, reason: 'busy' });
+  }
+});
 
-  return api;
-}
+api.get('/results', async (c) => {
+  const n = puzzleN();
+  const userId = context.userId;
+  return c.json(await getResults(n, userId ? await memberName(userId) : null));
+});
+

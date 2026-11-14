@@ -1,5 +1,6 @@
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { sideName } from '../../shared/daily';
 import type { InitResponse, Side } from '../../shared/types';
 import { Board } from '../board/Board';
 import { PromotionPicker } from '../board/PromotionPicker';
@@ -9,8 +10,6 @@ import { ResultCard } from './ResultCard';
 import type { GameState } from './core';
 import { FAIL_TEXT, useAnnouncements } from './useAnnouncements';
 import { useGame } from './useGame';
-
-const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
 
 const tabStop = (box: HTMLElement | null) => box?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]');
 
@@ -85,7 +84,7 @@ function MoveList({ state, startFen, side }: { state: GameState; startFen: strin
 }
 
 const btn = 'min-h-11 rounded-sm px-4 font-mono text-[14px] font-medium';
-const primary = `${btn} bg-accent text-on-accent active:opacity-85`;
+export const primary = `${btn} bg-accent text-on-accent active:opacity-85`;
 const secondary = `${btn} border border-ink active:bg-paper-2 disabled:border-ink-2/40 disabled:text-ink-2/60`;
 
 export function Game({ init, opponent }: { init: InitResponse; opponent: () => Opponent }) {

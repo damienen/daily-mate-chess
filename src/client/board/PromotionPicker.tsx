@@ -2,9 +2,9 @@ import './board.css';
 import { Button } from '@ui-sdk/react/button';
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
 import type { Side } from '../../shared/types';
+import type { Promo } from '../game/core';
 import { Piece } from './Piece';
 
-type Promo = 'q' | 'r' | 'b' | 'n';
 const CHOICES: [Promo, string][] = [
   ['q', 'Queen'],
   ['r', 'Rook'],

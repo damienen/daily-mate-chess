@@ -1,15 +1,12 @@
 import fs from 'node:fs';
 import initEngine from 'stockfish/bin/stockfish-19-lite-single.js';
 import { ENGINE_TIMEOUT_MS, engineCommands } from '../shared/constants';
-import { BusyError } from './errors';
+import { BusyError } from './verify';
 import { WASM_B64 } from './sfwasm';
 
 // The server bundle has no wasm file on disk: serve the embedded copy for any *.wasm read.
 // Safe here: the server process loads no other .wasm file, so every such read is Stockfish's.
-let patched = false;
 function patchFs(): void {
-  if (patched) return;
-  patched = true;
   const real = fs.readFileSync;
   (fs as { readFileSync: unknown }).readFileSync = (path: unknown, ...rest: unknown[]) =>
     typeof path === 'string' && path.endsWith('.wasm')

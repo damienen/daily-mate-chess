@@ -22,10 +22,10 @@ export function community(r: ResultsResponse): string | null {
 }
 
 /** The splash's one stats line. */
-export function splashStats(r: ResultsResponse): string {
-  if (r.players === 0) return 'Be the first to solve it.';
-  const pct = r.firstTryPct === null ? '' : ` · ${Math.round(r.firstTryPct)}% first try`;
-  return `${r.players.toLocaleString('en-US')} played${pct}`;
+export function splashStats(r: ResultsResponse): [played: string, pct?: string] {
+  if (r.players === 0) return ['Be the first to solve it.'];
+  const played = `${r.players.toLocaleString('en-US')} played`;
+  return r.firstTryPct === null ? [played] : [played, `${r.firstTryPct}% first try`];
 }
 
 /** "#18 · Thu 26 Nov" (puzzle numbers are 0-based internally; dates are UTC days). */

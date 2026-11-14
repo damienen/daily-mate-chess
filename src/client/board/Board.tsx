@@ -3,7 +3,7 @@ import { createParts, usePart, usePrimitive } from '@ui-sdk/react/primitive';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { parseFenBoard } from '../../shared/fen';
 import type { Side } from '../../shared/types';
-import { chessboard, EASE, reducedMotion } from './chessboard';
+import { chessboard, EASE, pieceAt, reducedMotion } from './chessboard';
 import { Coords, Piece } from './Piece';
 import { cellOf, pieceCode, squareAt } from './squares';
 
@@ -59,11 +59,7 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
     if (prev === null || prev === fen || !from || !to || reducedMotion()) return;
     if (drop?.from === from && drop.to === to) return;
     const now = parseFenBoard(fen);
-    const at = (sq: string) => {
-      const { col, row } = cellOf(sq, 'w');
-      return now[row * 8 + col] ?? null;
-    };
-    if (at(from) !== null || at(to) === null) return;
+    if (pieceAt(now, from) !== null || pieceAt(now, to) === null) return;
     const el = ref.current?.querySelector(`[data-square="${to}"] .piece`);
     if (!el) return;
     const a = cellOf(from, orientation);

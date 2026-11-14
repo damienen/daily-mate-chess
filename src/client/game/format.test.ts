@@ -30,9 +30,9 @@ test('community line omits what is unknown', () => {
 });
 
 test('splash stats', () => {
-  expect(splashStats(results({}))).toBe('Be the first to solve it.');
-  expect(splashStats(results({ players: 1204, firstTryPct: 38 }))).toBe('1,204 played · 38% first try');
-  expect(splashStats(results({ players: 1, firstTryPct: null }))).toBe('1 played');
+  expect(splashStats(results({}))).toEqual(['Be the first to solve it.']);
+  expect(splashStats(results({ players: 1204, firstTryPct: 38 }))).toEqual(['1,204 played', '38% first try']);
+  expect(splashStats(results({ players: 1, firstTryPct: null }))).toEqual(['1 played']);
 });
 
 test('puzzle label: 1-based number and UTC date', () => {

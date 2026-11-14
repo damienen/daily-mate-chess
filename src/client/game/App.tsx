@@ -4,7 +4,7 @@ import { StaticBoard } from '../board/StaticBoard';
 import type { Opponent } from '../engine';
 import { context } from '../platform';
 import { readPost } from '../post';
-import { Frame, Game } from './Game';
+import { Frame, Game, primary } from './Game';
 
 const post = readPost(context.postData);
 
@@ -21,11 +21,7 @@ export function Waiting({ onRetry }: { onRetry?: () => void }) {
         onRetry ? (
           <div className="flex flex-col items-start gap-3" role="alert">
             <p className="text-[17px] font-semibold">Couldn't load the puzzle.</p>
-            <button
-              type="button"
-              className="min-h-11 rounded-sm bg-accent px-4 font-mono text-[14px] font-medium text-on-accent"
-              onClick={onRetry}
-            >
+            <button type="button" className={primary} onClick={onRetry}>
               Retry
             </button>
           </div>

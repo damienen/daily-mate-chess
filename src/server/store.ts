@@ -1,8 +1,7 @@
 import { redis } from '@devvit/web/server';
-import { nextStreak, score, shownStreak, unscore, type StreakRecord } from '../shared/daily';
+import { DAY, nextStreak, score, shownStreak, unscore, type StreakRecord } from '../shared/daily';
 import type { LeaderRow, PlayerState, ResultsResponse, Streak } from '../shared/types';
 
-const DAY_MS = 86400000;
 const uKey = (n: number, userId: string) => `u:${n}:${userId}`;
 const lbKey = (n: number) => `lb:${n}`;
 const statsKey = (n: number) => `stats:${n}`;
@@ -65,7 +64,7 @@ export async function recordWin(a: {
   const moves = Number(h.moves);
   const at = Number(h.at ?? a.nowMs);
   // Idempotent (same member, same score), so a retry repairs a row lost to a crash after the claim.
-  await redis.zAdd(lbKey(a.n), { member: a.username, score: score(tries, moves, Math.floor((at % DAY_MS) / 1000)) });
+  await redis.zAdd(lbKey(a.n), { member: a.username, score: score(tries, moves, Math.floor((at % DAY) / 1000)) });
   if (won) {
     // ponytail: a crash between the claim and these increments loses this player's stats counts
     // (exactly-once is kept; they are not repairable without a second claim field).

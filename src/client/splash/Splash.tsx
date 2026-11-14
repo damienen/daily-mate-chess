@@ -2,6 +2,7 @@
 // post's own data with no request. Init and results load afterwards to fill in the numbers.
 import './splash.css';
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { sideName } from '../../shared/daily';
 import type { InitResponse, ResultsResponse } from '../../shared/types';
 import { api } from '../api';
 import { StaticBoard } from '../board/StaticBoard';
@@ -70,7 +71,7 @@ export function Splash() {
     );
   else if (results) {
     // Under 400 px the header's date already says which day, and the first-try share makes way for the streak.
-    const [played, pct] = splashStats(results).split(' · ');
+    const [played, pct] = splashStats(results);
     footer = (
       <span className="truncate">
         {archive && <span className="max-[399px]:hidden">Archive: </span>}
@@ -99,7 +100,7 @@ export function Splash() {
                 {solved
                   ? `Solved · ${count(init!.player.tries, 'try', 'tries')}`
                   : puzzle
-                    ? `${puzzle.side === 'w' ? 'White' : 'Black'} to move`
+                    ? `${sideName(puzzle.side)} to move`
                     : null}
               </p>
               <p className={solved ? undefined : 'text-accent-text'}>{puzzle && `Par: mate in ${puzzle.par}`}</p>

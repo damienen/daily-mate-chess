@@ -28,12 +28,12 @@ const view = (o: ChessboardOptions) => ({
 });
 type View = ReturnType<typeof view>;
 
-const pieceAt = (s: View, square: string) => {
+export const pieceAt = (board: (string | null)[], square: string) => {
   const { col, row } = cellOf(square, 'w');
-  return s.board[row * 8 + col] ?? null;
+  return board[row * 8 + col] ?? null;
 };
 const isOwn = (s: View, square: string) => {
-  const p = pieceAt(s, square);
+  const p = pieceAt(s.board, square);
   return p !== null && (p === p.toUpperCase() ? 'w' : 'b') === s.orientation;
 };
 
@@ -139,19 +139,6 @@ const defined = definePrimitive({
       clearDrop: () => {
         drop = null;
       },
-      select(square: string) {
-        const s = store.get();
-        if (!s.interactive || !isOwn(s, square)) return false;
-        selectSquare(square);
-        return true;
-      },
-      move(from: string, to: string) {
-        const s = store.get();
-        if (!s.interactive || !isOwn(s, from) || !options().legalTargets(from).includes(to)) return false;
-        clear();
-        options().onMove(from, to);
-        return true;
-      },
       click(cell: CellProps, event: Event | undefined) {
         const square = cell.value;
         const e = event as MouseEvent | undefined;
@@ -251,7 +238,7 @@ const defined = definePrimitive({
       keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'mod+Home', 'mod+End', 'PageUp', 'PageDown', 'Enter', ' '],
       attrs: (state, { props, api }) => {
         const square = props.value;
-        const piece = pieceAt(state, square);
+        const piece = pieceAt(state.board, square);
         const sel = selectionOf(state);
         const drag = dragOf(state);
         const target = sel?.targets.includes(square) ?? false;
@@ -283,7 +270,6 @@ const defined = definePrimitive({
       bind: (el, { api, props }) => api.grid.bind(el, props),
     }),
   }),
-  agent: { actions: ['select', 'move'] },
 });
 
 // Two gaps in @ui-sdk/core 0.1.0-beta.1 types: definePrimitive types `options` as possibly undefined, which
