@@ -6,19 +6,10 @@ import { PromotionPicker } from '../board/PromotionPicker';
 import type { Opponent } from '../engine';
 import { track } from '../platform';
 import { ResultCard } from './ResultCard';
-import type { FailKind, GameState } from './core';
+import type { GameState } from './core';
+import { FAIL_TEXT, useAnnouncements } from './useAnnouncements';
 import { useGame } from './useGame';
 
-const FAIL_TEXT: Record<FailKind, string> = {
-  mated: 'You were checkmated.',
-  stalemate: "Stalemate. That's a draw.",
-  repetition: 'Draw by repetition.',
-  fifty: 'Draw by the fifty-move rule.',
-  material: "Draw. There isn't enough material left to mate.",
-  rejected: "We couldn't confirm that mate. Start a new try.",
-  unconfirmed:
-    "We couldn't confirm that win. Your device's opponent played a different move from ours, so the opponent will now reply from our server. Try again.",
-};
 
 const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
 
@@ -83,7 +74,7 @@ function MoveList({ state, startFen, side }: { state: GameState; startFen: strin
           </span>
         ))}
         {state.phase === 'thinking' && (
-          <span className="animate-pulse text-ink-2" role="status" aria-label="Opponent is thinking">
+          <span className="animate-pulse text-ink-2" aria-hidden="true">
             …
           </span>
         )}
@@ -99,6 +90,7 @@ const secondary = `${btn} border border-ink active:bg-paper-2 disabled:border-in
 export function Game({ init, opponent }: { init: InitResponse; opponent: () => Opponent }) {
   const { state, game, targets } = useGame(init, opponent);
   const [shake, setShake] = useState(0);
+  useAnnouncements(state);
 
   const boardBox = useRef<HTMLDivElement>(null);
   const solvedOnLoad = init.player.solved;
@@ -148,7 +140,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
     let notice: ReactNode = null;
     if (state.phase === 'failed' && state.fail)
       notice = (
-        <div className="flex flex-col items-start gap-3 border-2 border-ink bg-paper-2 p-3" role="status">
+        <div className="flex flex-col items-start gap-3 border-2 border-ink bg-paper-2 p-3">
           <p className="text-[17px] leading-snug">{FAIL_TEXT[state.fail]}</p>
           <Button className={primary} onClick={game.restart}>
             Try again

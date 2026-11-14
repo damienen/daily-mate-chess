@@ -33,3 +33,16 @@ export function puzzleLabel(n: number): string {
   const date = puzzleDate(n).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   return `#${n + 1} · ${date}`;
 }
+
+const PIECE: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+
+// SAN read aloud: "Nxf6+" -> "knight takes f6, check". Screen readers mangle raw SAN.
+export function sanWords(san: string): string {
+  const m = /^([KQRBN])?[a-h]?[1-8]?(x)?([a-h][1-8])(?:=([QRBN]))?([+#])?$/.exec(san);
+  const castle = /^O-O(-O)?([+#])?$/.exec(san);
+  const tail = (mark: string | undefined) => (mark === '#' ? ', checkmate' : mark === '+' ? ', check' : '');
+  if (castle) return `castles ${castle[1] ? 'queenside' : 'kingside'}${tail(castle[2])}`;
+  if (!m) return san;
+  const promo = m[4] ? `, promotes to ${PIECE[m[4]]}` : '';
+  return `${PIECE[m[1] ?? ''] ?? 'pawn'} ${m[2] ? 'takes' : 'to'} ${m[3]}${promo}${tail(m[5])}`;
+}
