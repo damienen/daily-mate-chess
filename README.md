@@ -26,7 +26,7 @@ The leaderboard is ordered by:
 2. Then fewest moves in your winning try.
 3. Then whoever finished earliest in the day.
 
-**Par** is the length of the forced mate, for example "mate in 4". It is a target, not a rule: a longer mate still wins, and a shorter one does not change whether you win. It only matters to the second tie-break above.
+**Par** is the length of the forced mate, for example "mate in 4". It is a target, not a rule: a longer mate still wins, and a shorter one does not change whether you win. Par is only a target and never changes the ranking; ranking uses the number of moves in your winning try.
 
 Each post has its own leaderboard and its own community stats (how many solved it, how many on the first try, the median number of tries).
 

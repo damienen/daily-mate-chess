@@ -67,6 +67,34 @@ describe('game core', () => {
     expect(api.win).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['material', '4k3/8/8/8/8/8/4q3/4K3 w - - 0 1', ['e1e2'], []],
+    ['fifty', '7k/8/8/8/8/8/R7/K7 w - - 99 80', ['a2b2'], []],
+    [
+      'repetition',
+      '7k/8/8/8/8/8/P7/K7 w - - 0 1',
+      ['a1b1', 'b1a1', 'a1b1', 'b1a1'],
+      ['h8g8', 'g8h8', 'h8g8', 'g8h8'],
+    ],
+  ])('a %s draw fails the try', async (kind, fen, moves, replies) => {
+    const { game, api } = setup({ fen, opponent: () => scripted(replies) });
+    await play(game, moves);
+    expect(game.get().phase).toBe('failed');
+    expect(game.get().fail).toBe(kind);
+    expect(api.win).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['castling', 'k7/8/8/8/8/8/8/4K2R w K - 0 1', 'e1g1', 'a8b8', 'O-O'],
+    ['en passant', '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', 'e5d6', 'e8f7', 'exd6'],
+  ])('%s is played with the chess.js rules', async (_name, fen, move, reply, san) => {
+    const { game } = setup({ fen, opponent: () => scripted([reply]) });
+    await play(game, [move]);
+    expect(game.get().sans[0]).toBe(san);
+    expect(game.get().moves).toEqual([move]);
+    expect(game.get().phase).toBe('playing');
+  });
+
   it('being mated by the opponent fails the try', async () => {
     const { game } = setup({
       fen: 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2',
