@@ -15,6 +15,14 @@
   -webkit-user-select: none;
 }
 
+/* The playable board groups its squares in rows (for the grid role); the rows take no layout of their own. */
+.board-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(8, 1fr);
+  min-height: 0;
+}
+
 .sq {
   position: relative;
   display: block;
@@ -33,24 +41,24 @@
   background-image: repeating-linear-gradient(-45deg, rgb(23 24 26 / 0.3) 0 1px, transparent 1px 4px);
 }
 /* Last move: a light vermilion tint under the hatching, with no frame, so it never reads as check or a selection. */
-.sq.last {
+.sq[data-last] {
   background-color: color-mix(in srgb, var(--sq-light) 70%, var(--accent));
 }
-.sq.dark.last {
+.sq.dark[data-last] {
   /* Mixed from the light square so the hatched tint stays a clear pink, not a muddy brown. */
   background-color: color-mix(in srgb, var(--sq-light) 64%, var(--accent));
 }
 /* Check: a stronger vermilion wash under a heavy dark-vermilion frame; the frame is what sets it apart from the
    last-move tint. A black king stays legible on it (ink 8.9:1 light, 7.2:1 dark). */
-.sq.check {
+.sq[data-check] {
   background-color: color-mix(in srgb, var(--sq-light) 58%, var(--accent));
   background-image: none;
   box-shadow: inset 0 0 0 max(4px, 1cqi) var(--board-accent);
 }
-.sq.selected {
+.sq[data-selected] {
   box-shadow: inset 0 0 0 max(3px, 0.7cqi) var(--board-ink);
 }
-.sq.check.selected {
+.sq[data-check][data-selected] {
   box-shadow:
     inset 0 0 0 max(3px, 0.7cqi) var(--board-ink),
     inset 0 0 0 max(7px, 1.7cqi) var(--board-accent);
@@ -68,8 +76,8 @@
   border: 2px solid #fafaf8;
   pointer-events: none;
 }
-.sq.own,
-.sq.target {
+.sq[data-own],
+.sq[data-target] {
   cursor: pointer;
 }
 
@@ -80,35 +88,32 @@
   height: 100%;
   pointer-events: none;
 }
-/* The moving piece paints over the squares it crosses. */
-.piece.moving {
-  z-index: 2;
-}
 
 /* The playable board owns its gestures so a piece can be dragged (the feed's StaticBoard keeps the default). */
-.board.live {
+.board[data-interactive] {
   touch-action: none;
   -webkit-touch-callout: none;
 }
-.board.live .sq.own {
+.board[data-interactive] .sq[data-own] {
   cursor: grab;
 }
-.board.dragging,
-.board.dragging .sq {
+.board[data-dragging],
+.board[data-dragging] .sq {
   cursor: grabbing;
 }
-/* A piece in hand: lifted a little, above everything on the board. Its transform is set from script. */
-.piece.dragging {
+/* A piece in hand: lifted a little, above everything on the board, following the pointer (--drag-x/y from script). */
+.sq[data-dragging] .piece {
   z-index: 3;
   scale: 1.1;
+  transform: translate(var(--drag-x, 0), var(--drag-y, 0));
 }
 /* The legal square under a dragged piece: the selection frame, so the drop square reads at a glance. */
-.sq.target.over {
+.sq[data-target][data-over] {
   box-shadow: inset 0 0 0 max(3px, 0.7cqi) var(--board-ink);
 }
 
 /* Legal targets: an ink dot on empty squares, an ink ring around a capturable piece. */
-.sq.target::before {
+.sq[data-target]::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -120,7 +125,7 @@
   background: var(--board-ink);
   opacity: 0.6;
 }
-.sq.target.capture::before {
+.sq[data-target='capture']::before {
   width: 90%;
   height: 90%;
   box-sizing: border-box;

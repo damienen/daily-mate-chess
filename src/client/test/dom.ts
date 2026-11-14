@@ -12,6 +12,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 HTMLElement.prototype.showPopover = function () {};
 HTMLElement.prototype.hidePopover = function () {};
 Element.prototype.getAnimations = () => [];
+Element.prototype.animate = () => ({ cancel() {}, finish() {} }) as unknown as Animation;
 Element.prototype.scrollIntoView = function () {};
 Element.prototype.checkVisibility = () => true;
 Element.prototype.getClientRects = () => [] as unknown as DOMRectList;

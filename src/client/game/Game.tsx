@@ -100,9 +100,9 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
     if (!solvedOnLoad) track.ready();
   }, [solvedOnLoad]);
 
-  // After "Play again for fun" the card is gone: put focus on the board's first piece.
+  // After "Play again for fun" the card is gone: put focus on the board's tab stop.
   useEffect(() => {
-    if (state.practice) boardBox.current?.querySelector<HTMLElement>('.sq.own')?.focus();
+    if (state.practice) boardBox.current?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')?.focus();
   }, [state.practice]);
 
   const won = state.phase === 'won';

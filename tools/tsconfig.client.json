@@ -4,6 +4,7 @@
     "outDir": "../dist/types/client",
     "tsBuildInfoFile": "../dist/types/client/tsconfig.tsbuildinfo",
     "customConditions": ["browser"],
+    "stripInternal": true,
     "rootDir": "../src"
   },
   "include": ["../src/client/**/*", "../src/shared/**/*"],
