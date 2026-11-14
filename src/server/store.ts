@@ -1,0 +1,93 @@
+import { redis } from '@devvit/web/server';
+import { nextStreak, score, shownStreak, unscore, type StreakRecord } from '../shared/daily';
+import type { LeaderRow, PlayerState, ResultsResponse, Streak } from '../shared/types';
+
+const DAY_MS = 86400000;
+const uKey = (n: number, userId: string) => `u:${n}:${userId}`;
+const lbKey = (n: number) => `lb:${n}`;
+const statsKey = (n: number) => `stats:${n}`;
+const streakKey = (userId: string) => `streak:${userId}`;
+const BUCKETS = ['t1', 't2', 't3', 't4', 't5', 't6plus'] as const;
+
+export async function getPlayer(n: number, userId: string): Promise<PlayerState> {
+  const h = await redis.hGetAll(uKey(n, userId));
+  return { tries: Number(h.tries ?? 0), solved: h.solved === '1', moves: h.moves ? Number(h.moves) : null };
+}
+
+export async function recordTry(n: number, userId: string): Promise<number> {
+  const p = await getPlayer(n, userId);
+  if (p.solved) return p.tries;
+  const tries = await redis.hIncrBy(uKey(n, userId), 'tries', 1);
+  if (tries === 1) await redis.hIncrBy(statsKey(n), 'players', 1);
+  return tries;
+}
+
+async function getStreakRecord(userId: string): Promise<StreakRecord | null> {
+  const h = await redis.hGetAll(streakKey(userId));
+  if (h.last === undefined) return null;
+  return { current: Number(h.current), best: Number(h.best), last: Number(h.last) };
+}
+
+export async function getStreak(userId: string, today: number): Promise<Streak> {
+  return shownStreak(await getStreakRecord(userId), today);
+}
+
+export async function recordWin(a: {
+  n: number;
+  today: number;
+  userId: string;
+  username: string;
+  moves: number;
+  nowMs: number;
+}): Promise<{ tries: number; streak: Streak }> {
+  const key = uKey(a.n, a.userId);
+  // Atomic claim: only the request that flips `solved` records anything.
+  if ((await redis.hSetNX(key, 'solved', '1')) === 1) {
+    const tries = Number((await redis.hGet(key, 'tries')) ?? 1) || 1;
+    await redis.hSet(key, { moves: String(a.moves), at: String(a.nowMs) });
+    await redis.zAdd(lbKey(a.n), { member: a.username, score: score(tries, a.moves, Math.floor((a.nowMs % DAY_MS) / 1000)) });
+    await redis.hIncrBy(statsKey(a.n), 'solved', 1);
+    await redis.hIncrBy(statsKey(a.n), tries >= 6 ? 't6plus' : `t${tries}`, 1);
+  }
+  if (a.n === a.today) {
+    // Idempotent (nextStreak keeps a record already at n), so safe for both racing requests.
+    const rec = nextStreak(await getStreakRecord(a.userId), a.n, a.today);
+    await redis.hSet(streakKey(a.userId), { current: String(rec.current), best: String(rec.best), last: String(rec.last) });
+  }
+  const p = await getPlayer(a.n, a.userId);
+  return { tries: p.tries, streak: await getStreak(a.userId, a.today) };
+}
+
+export async function getResults(n: number, username: string | null): Promise<ResultsResponse> {
+  const h = await redis.hGetAll(statsKey(n));
+  const players = Number(h.players ?? 0);
+  const solved = Number(h.solved ?? 0);
+  let medianTries: number | null = null;
+  if (solved > 0) {
+    const mid = Math.floor((solved - 1) / 2); // lower median
+    let seen = 0;
+    for (const [i, b] of BUCKETS.entries()) {
+      seen += Number(h[b] ?? 0);
+      if (seen > mid) {
+        medianTries = i + 1;
+        break;
+      }
+    }
+  }
+  const rows = await redis.zRange(lbKey(n), 0, 9, { by: 'rank' });
+  const top: LeaderRow[] = rows.map((r, i) => ({ rank: i + 1, username: r.member, ...unscore(r.score) }));
+  let me: LeaderRow | null = null;
+  if (username) {
+    const rank = await redis.zRank(lbKey(n), username);
+    const s = await redis.zScore(lbKey(n), username);
+    if (rank !== undefined && s !== undefined) me = { rank: rank + 1, username, ...unscore(s) };
+  }
+  return {
+    players,
+    solved,
+    firstTryPct: players > 0 ? Math.round((100 * Number(h.t1 ?? 0)) / players) : null,
+    medianTries,
+    top,
+    me,
+  };
+}

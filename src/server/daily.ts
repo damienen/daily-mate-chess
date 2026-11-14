@@ -1,0 +1,43 @@
+import { reddit, redis } from '@devvit/web/server';
+import { postTitle, puzzleNumber } from '../shared/daily';
+import { puzzleFor } from './puzzles';
+
+const COMMENT =
+  "Discussing the line? Please wrap moves in spoiler tags: `>!Qh7+!<`. First try or fifteenth, tell us how it went.";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postId: string; created: boolean }> {
+  const n = puzzleNumber(nowMs);
+  const key = `post:${n}`;
+  // The pending claim expires so a crash mid-creation cannot block the day forever.
+  const claimed = await redis.set(key, 'pending', { nx: true, expiration: new Date(Date.now() + 60_000) });
+  if (!claimed) {
+    for (let i = 0; i < 25; i++) {
+      const v = await redis.get(key);
+      if (v && v !== 'pending') return { n, postId: v, created: false };
+      if (!v) return ensureDailyPost(nowMs); // claim expired; take it
+      await sleep(200);
+    }
+    throw new Error(`post for #${n} is still being created`);
+  }
+  const p = puzzleFor(n);
+  let post;
+  try {
+    post = await reddit.submitCustomPost({
+      title: postTitle(n, p.side, p.par),
+      entry: 'default',
+      postData: { n, fen: p.fen, side: p.side, par: p.par },
+      textFallback: { text: `${postTitle(n, p.side, p.par)}. Play it in the Reddit app or on new Reddit.` },
+    });
+  } catch (e) {
+    await redis.del(key);
+    throw e;
+  }
+  await redis.set(key, post.id);
+  try {
+    await (await reddit.submitComment({ id: post.id, text: COMMENT, runAs: 'APP' })).distinguish(true);
+  } catch (e) {
+    console.error('sticky comment failed', e);
+  }
+  return { n, postId: post.id, created: true };
+}

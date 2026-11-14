@@ -1,0 +1,50 @@
+import { createDevvitTest } from '@devvit/test/server/vitest';
+import { reddit } from '@devvit/web/server';
+import { expect, vi } from 'vitest';
+import { EPOCH_MS } from '../shared/constants';
+import { ensureDailyPost } from './daily';
+import { puzzleFor } from './puzzles';
+
+const test = createDevvitTest();
+
+function mockReddit() {
+  let i = 0;
+  const distinguish = vi.fn(async () => {});
+  const submitCustomPost = vi
+    .spyOn(reddit, 'submitCustomPost')
+    .mockImplementation((async () => ({ id: `t3_p${++i}` })) as never);
+  const submitComment = vi.spyOn(reddit, 'submitComment').mockImplementation((async () => ({ distinguish })) as never);
+  return { submitCustomPost, submitComment, distinguish };
+}
+
+test('concurrent calls create one post; next day creates another', async () => {
+  const m = mockReddit();
+  const t = EPOCH_MS + 3600_000;
+  const [a, b] = await Promise.all([ensureDailyPost(t), ensureDailyPost(t)]);
+  expect([a.created, b.created].sort()).toEqual([false, true]);
+  expect(a.postId).toBe(b.postId);
+  expect(m.submitCustomPost).toHaveBeenCalledTimes(1);
+  expect(m.distinguish).toHaveBeenCalledWith(true);
+  const next = await ensureDailyPost(t + 86400_000);
+  expect(next).toMatchObject({ n: 1, created: true });
+  expect(next.postId).not.toBe(a.postId);
+});
+
+test('postData matches the puzzle', async () => {
+  const m = mockReddit();
+  await ensureDailyPost(EPOCH_MS + 2 * 86400_000);
+  const p = puzzleFor(2);
+  expect(m.submitCustomPost.mock.calls[0]![0]).toMatchObject({
+    postData: { n: 2, fen: p.fen, side: p.side, par: p.par },
+  });
+});
+
+test('failed post creation releases the claim; failed comment keeps the post', async () => {
+  const m = mockReddit();
+  m.submitCustomPost.mockRejectedValueOnce(new Error('boom'));
+  await expect(ensureDailyPost(EPOCH_MS)).rejects.toThrow('boom');
+  m.submitComment.mockRejectedValueOnce(new Error('nope'));
+  const r = await ensureDailyPost(EPOCH_MS);
+  expect(r.created).toBe(true);
+  expect((await ensureDailyPost(EPOCH_MS)).created).toBe(false);
+});
