@@ -5,7 +5,6 @@ import { serverOpponent, type Opponent } from '../engine';
 import { track } from '../platform';
 import { createGame, legalTargets } from './core';
 
-export type { FailKind, GameState, Phase, Promo } from './core';
 
 /** One puzzle session for the loaded `init`; the rules live in `core.ts`. */
 export function useGame(init: InitResponse, opponent: () => Opponent) {

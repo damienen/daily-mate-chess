@@ -154,7 +154,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
       );
     else if (state.phase === 'error')
       notice = (
-        <div className="flex flex-col items-start gap-3 border-2 border-accent p-3" role="alert">
+        <div className="flex flex-col items-start gap-3 border-2 border-ink p-3" role="alert">
           <p className="text-[17px] leading-snug">{state.error}</p>
           <button type="button" className={primary} onClick={game.retry}>
             Retry
