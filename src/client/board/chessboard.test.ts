@@ -159,6 +159,13 @@ test('clicks: tap a piece, then a target', async () => {
   expect(options.onMove).toHaveBeenCalledExactlyOnceWith('c4', 'd6');
 });
 
+test('a click with no pointer (a screen reader) also moves the tab stop', () => {
+  const { cell } = board(WHITE, 'w');
+  cell('c4').click();
+  expect(cell('c4').getAttribute('aria-selected')).toBe('true');
+  expect(cell('c4').getAttribute('tabindex')).toBe('0');
+});
+
 test('state marks for styling: last move, check, targets', () => {
   const { cell } = board(WHITE, 'w', { lastMove: { from: 'b7', to: 'a6' }, checkSquare: 'e2' });
   expect(cell('a6').getAttribute('aria-label')).toBe('a6, black king, last move');

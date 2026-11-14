@@ -14,7 +14,6 @@ export const FAIL_TEXT: Record<FailKind, string> = {
     "We couldn't confirm that win. Your device's opponent played a different move from ours, so the opponent will now reply from our server. Try again.",
 };
 
-// What a screen reader can't see on the board: the opponent's reply, a lost try, the win, a slow reply.
 export function useAnnouncements(state: GameState) {
   const seen = useRef({ plies: state.sans.length, phase: state.phase });
   useEffect(() => {

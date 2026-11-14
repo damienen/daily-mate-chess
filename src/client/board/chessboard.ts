@@ -18,7 +18,6 @@ export type ChessboardOptions = {
 
 type CellProps = { value: string; row: number; col: number };
 
-// Options the parts render, copied into state.
 const view = (o: ChessboardOptions) => ({
   fen: o.fen,
   board: parseFenBoard(o.fen),
@@ -38,7 +37,6 @@ const isOwn = (s: View, square: string) => {
   return p !== null && (p === p.toUpperCase() ? 'w' : 'b') === s.orientation;
 };
 
-// Where the tab stop starts: the first of the player's pieces that can move, in reading order.
 function firstMovable(o: ChessboardOptions): GridCell | null {
   const s = view(o);
   for (let i = 0; i < 64; i++) {
@@ -125,7 +123,6 @@ const defined = definePrimitive({
         });
     }
 
-    // A new position, or a board that stops taking moves, drops a piece in hand silently.
     context.onOptions((o) => {
       const s = store.get();
       if (!stop || (o.fen === s.fen && o.interactive)) return;
@@ -154,8 +151,10 @@ const defined = definePrimitive({
         options().onMove(from, to);
         return true;
       },
-      click(square: string, event: Event | undefined) {
+      click(cell: CellProps, event: Event | undefined) {
+        const square = cell.value;
         const e = event as MouseEvent | undefined;
+        if (!e?.detail) store.set({ active: { row: cell.row, col: cell.col } }); // a screen reader's click
         if (e?.detail && (stop || (square === skipClick.square && e.timeStamp < skipClick.until))) return;
         tap(square);
       },
@@ -272,7 +271,7 @@ const defined = definePrimitive({
           'data-check': check ? '' : undefined,
         };
       },
-      press: ({ props, api }, event) => api.click(props.value, event),
+      press: ({ props, api }, event) => api.click(props, event),
       on: {
         keydown: (event, { props, api }) => api.keydown(event as KeyboardEvent, props.value),
         pointerdown: (event, { props, api, el }) => api.pointerdown(event as PointerEvent, props, el as HTMLElement),
