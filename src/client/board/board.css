@@ -85,6 +85,28 @@
   z-index: 2;
 }
 
+/* The playable board owns its gestures so a piece can be dragged (the feed's StaticBoard keeps the default). */
+.board.live {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.board.live .sq.own {
+  cursor: grab;
+}
+.board.dragging,
+.board.dragging .sq {
+  cursor: grabbing;
+}
+/* A piece in hand: lifted a little, above everything on the board. Its transform is set from script. */
+.piece.dragging {
+  z-index: 3;
+  scale: 1.1;
+}
+/* The legal square under a dragged piece: the selection frame, so the drop square reads at a glance. */
+.sq.target.over {
+  box-shadow: inset 0 0 0 max(3px, 0.7cqi) var(--board-ink);
+}
+
 /* Legal targets: an ink dot on empty squares, an ink ring around a capturable piece. */
 .sq.target::before {
   content: '';
