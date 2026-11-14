@@ -3,6 +3,7 @@
 import './splash.css';
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { InitResponse, ResultsResponse } from '../../shared/types';
+import { Button } from '@ui-sdk/react/button';
 import { api } from '../api';
 import { StaticBoard } from '../board/StaticBoard';
 import { count, puzzleLabel, splashStats } from '../game/format';
@@ -56,8 +57,7 @@ export function Splash() {
     footer = (
       <span>
         Couldn't load the puzzle.{' '}
-        <button
-          type="button"
+        <Button
           className="underline underline-offset-3"
           onClick={() => {
             setFailed(false);
@@ -65,7 +65,7 @@ export function Splash() {
           }}
         >
           Retry
-        </button>
+        </Button>
       </span>
     );
   else if (results) {
@@ -105,9 +105,9 @@ export function Splash() {
               <p className={solved ? undefined : 'text-accent-text'}>{puzzle && `Par: mate in ${puzzle.par}`}</p>
               <p className="splash-blurb">Find the forced checkmate. Everyone gets the same position, and the fewest tries wins.</p>
             </div>
-            <button type="button" className="splash-play" onClick={play}>
+            <Button className="splash-play" onClick={play}>
               {solved ? 'View result' : 'Play'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

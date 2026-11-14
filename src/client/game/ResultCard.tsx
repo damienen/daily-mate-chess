@@ -1,4 +1,5 @@
 import './result.css';
+import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { msUntilNext } from '../../shared/daily';
 import type { InitResponse, LeaderRow, ResultsResponse } from '../../shared/types';
@@ -92,7 +93,6 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
   const given = win && win.results.players > 0 ? win.results : null;
   const [fetched, setFetched] = useState<ResultsResponse | null>(null);
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
     return () => {
       live = false;
     };
-  }, [given, attempt]);
+  }, [given]);
 
   useEffect(() => heading.current?.focus(), []);
 
@@ -145,16 +145,13 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
         ) : failed ? (
           <p className="text-[15px] text-ink-2" role="alert">
             Couldn't load the leaderboard.{' '}
-            <button
-              type="button"
+            <Button
               className="underline underline-offset-4"
-              onClick={() => {
-                setFailed(false);
-                setAttempt((a) => a + 1);
-              }}
+              pendingAnnouncement="Loading the leaderboard"
+              onClick={() => api.results().then(setFetched, () => {})}
             >
               Retry
-            </button>
+            </Button>
           </p>
         ) : (
           <p className="animate-pulse font-mono text-[14px] text-ink-2">Loading the leaderboard…</p>
@@ -168,16 +165,15 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
           <Countdown />
         )}
         <div className="flex flex-wrap items-center gap-x-4">
-          <button
-            type="button"
+          <Button
             className="min-h-11 rounded-sm bg-accent px-4 font-mono text-[15px] font-medium text-on-accent active:opacity-85"
             onClick={(e) => closeGame(e.nativeEvent)}
           >
             Discuss the line
-          </button>
-          <button type="button" className="min-h-11 font-mono text-[13px] text-ink-2 underline underline-offset-4" onClick={onPlayAgain}>
+          </Button>
+          <Button className="min-h-11 font-mono text-[13px] text-ink-2 underline underline-offset-4" onClick={onPlayAgain}>
             Play again for fun
-          </button>
+          </Button>
         </div>
       </div>
     </section>

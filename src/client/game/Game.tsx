@@ -1,3 +1,4 @@
+import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { InitResponse, Side } from '../../shared/types';
 import { Board } from '../board/Board';
@@ -147,18 +148,18 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
       notice = (
         <div className="flex flex-col items-start gap-3 border-2 border-ink bg-paper-2 p-3" role="status">
           <p className="text-[17px] leading-snug">{FAIL_TEXT[state.fail]}</p>
-          <button type="button" className={primary} onClick={game.restart}>
+          <Button className={primary} onClick={game.restart}>
             Try again
-          </button>
+          </Button>
         </div>
       );
     else if (state.phase === 'error')
       notice = (
         <div className="flex flex-col items-start gap-3 border-2 border-ink p-3" role="alert">
           <p className="text-[17px] leading-snug">{state.error}</p>
-          <button type="button" className={primary} onClick={game.retry}>
+          <Button className={primary} onClick={game.retry}>
             Retry
-          </button>
+          </Button>
         </div>
       );
     else if (state.phase === 'submitting')
@@ -174,14 +175,9 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
         </div>
         {state.phase !== 'failed' && (
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className={secondary}
-              onClick={game.restart}
-              disabled={!state.started || state.phase === 'submitting'}
-            >
+            <Button className={secondary} onClick={game.restart} disabled={!state.started || state.phase === 'submitting'}>
               Restart
-            </button>
+            </Button>
             {state.phase === 'error' && <span className="text-[13px] text-ink-2">Restart ends this try.</span>}
           </div>
         )}
