@@ -1,6 +1,7 @@
 // Offline pipeline: Lichess puzzle DB -> verified pool -> src/server/puzzles.ts (+ data/solutions.json).
 // Usage: node tools/puzzles/build-pool.mjs   (from daily-chess/)
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { createZstdDecompress } from 'node:zlib';
@@ -20,9 +21,9 @@ const OPPONENT_DEPTH = 12; // keep in sync with src/shared/constants.ts
 const SOLVER_DEPTH = 18;
 const CANDIDATES = 60;
 const KEEPERS = 10;
-const DATA = new URL('./data/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const DATA = fileURLToPath(new URL('./data/', import.meta.url));
 const CSV = DATA + 'lichess_db_puzzle.csv.zst';
-const OUT = new URL('../../src/server/puzzles.ts', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const OUT = fileURLToPath(new URL('../../src/server/puzzles.ts', import.meta.url));
 
 // weekday 0=Mon..6=Sun
 const BANDS = [
@@ -67,7 +68,7 @@ function makeEngine() {
     quit: () => sf.terminate?.(),
   };
 }
-// must equal src/shared/uci.ts engineCommands
+// must equal src/shared/uci.ts engineCommands (checked by src/shared/pipeline-sync.test.ts)
 const engineCommands = (fen) => ['ucinewgame', `position fen ${fen}`, `go depth ${OPPONENT_DEPTH}`];
 
 const uciMove = (c, uci) => c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -144,7 +145,11 @@ opp.quit();
 console.log('pass rates:', stats.map((s) => `${s.b}: ${s.kept}/${s.tried}`).join(', '));
 
 // ---- output ----
-const pool = Array.from({ length: 70 }, (_, i) => keepers[i % 7][Math.floor(i / 7)]).filter(Boolean);
+if (keepers.some((k) => k.length < KEEPERS)) {
+  console.error(`ERROR: every weekday band needs ${KEEPERS} verified puzzles; got ${keepers.map((k) => k.length).join(' ')}. Not writing the pool.`);
+  process.exit(1);
+}
+const pool = Array.from({ length: 70 }, (_, i) => keepers[i % 7][Math.floor(i / 7)]);
 const body = pool
   .map((p) => `  { id: '${p.id}', fen: '${p.fen}', side: '${p.side}', par: ${p.par}, rating: ${p.rating}, gameUrl: '${p.gameUrl}' },`)
   .join('\n');
