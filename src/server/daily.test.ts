@@ -1,5 +1,5 @@
 import { createDevvitTest } from '@devvit/test/server/vitest';
-import { reddit } from '@devvit/web/server';
+import { reddit, redis } from '@devvit/web/server';
 import { expect, vi } from 'vitest';
 import { EPOCH_MS } from '../shared/constants';
 import { ensureDailyPost } from './daily';
@@ -47,4 +47,19 @@ test('failed post creation releases the claim; failed comment keeps the post', a
   const r = await ensureDailyPost(EPOCH_MS);
   expect(r.created).toBe(true);
   expect((await ensureDailyPost(EPOCH_MS)).created).toBe(false);
+});
+
+test('failed id store after a successful post: later runs create no second post', async () => {
+  const m = mockReddit();
+  const realSet = redis.set.bind(redis);
+  vi.spyOn(redis, 'set').mockImplementation(async (k, v, o) => {
+    if (v.startsWith('t3_')) throw new Error('redis down');
+    return realSet(k, v, o);
+  });
+  const a = await ensureDailyPost(EPOCH_MS);
+  expect(a).toMatchObject({ postId: 't3_p1', created: true });
+  vi.restoreAllMocks();
+  mockReddit();
+  expect(await ensureDailyPost(EPOCH_MS)).toEqual({ n: 0, postId: '', created: false });
+  expect(m.submitCustomPost).toHaveBeenCalledTimes(1);
 });

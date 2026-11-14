@@ -1,4 +1,5 @@
 import { createDevvitTest } from '@devvit/test/server/vitest';
+import { redis } from '@devvit/web/server';
 import { expect } from 'vitest';
 import { getPlayer, getResults, getStreak, recordTry, recordWin } from './store';
 
@@ -63,4 +64,22 @@ test('firstTryPct and medianTries', async () => {
   await recordTry(5, 'e'); // played, never solved
   const r = await getResults(5, null);
   expect(r).toMatchObject({ players: 5, solved: 4, firstTryPct: 40, medianTries: 1 });
+});
+
+test('claim taken but leaderboard row missing is repaired by a retry', async () => {
+  await recordTry(5, 'a');
+  await win({ userId: 'a', moves: 3 });
+  await redis.zRem('lb:5', ['a']); // simulate a crash that lost the row
+  expect((await getResults(5, 'a')).top).toHaveLength(0);
+  await win({ userId: 'a', moves: 3 });
+  const r = await getResults(5, 'a');
+  expect(r.top).toHaveLength(1);
+  expect(r.solved).toBe(1); // stats still counted once
+});
+
+test('a try racing a win never shows more tries than the leaderboard score used', async () => {
+  await recordTry(5, 'a');
+  await Promise.all([recordTry(5, 'a'), win({ userId: 'a', moves: 3 })]);
+  const p = await getPlayer(5, 'a');
+  expect((await getResults(5, 'a')).me?.tries).toBe(p.tries);
 });

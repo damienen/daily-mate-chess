@@ -1,8 +1,10 @@
 import { redis } from '@devvit/web/server';
+import { OPPONENT_DEPTH } from '../shared/constants';
 import type { Engine } from './engine';
 import type { Reply } from './verify';
 
-const KEY = 'replies';
+// Spec's `replies` hash, keyed by depth so changing OPPONENT_DEPTH never serves stale moves.
+const KEY = `replies:d${OPPONENT_DEPTH}`;
 
 export function cachedReply(engine: Engine): Reply {
   return async (fen) => {

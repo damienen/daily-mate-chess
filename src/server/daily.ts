@@ -4,6 +4,7 @@ import { puzzleFor } from './puzzles';
 
 const COMMENT =
   "Discussing the line? Please wrap moves in spoiler tags: `>!Qh7+!<`. First try or fifteenth, tell us how it went.";
+const UNKNOWN = 'created-unknown';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postId: string; created: boolean }> {
@@ -14,6 +15,7 @@ export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postI
   if (!claimed) {
     for (let i = 0; i < 25; i++) {
       const v = await redis.get(key);
+      if (v === UNKNOWN) return { n, postId: '', created: false };
       if (v && v !== 'pending') return { n, postId: v, created: false };
       if (!v) return ensureDailyPost(nowMs); // claim expired; take it
       await sleep(200);
@@ -33,7 +35,19 @@ export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postI
     await redis.del(key);
     throw e;
   }
-  await redis.set(key, post.id);
+  try {
+    await redis.set(key, post.id);
+  } catch {
+    try {
+      await redis.set(key, post.id);
+    } catch (e) {
+      // The post exists but its id was not stored. Pin the day with a marker (no expiry) so later
+      // runs do not create a duplicate; a human has to look at this.
+      console.error(`ALERT: post for #${n} created as ${post.id} but the id could not be stored`, e);
+      await redis.set(key, UNKNOWN).catch(() => {});
+      return { n, postId: post.id, created: true };
+    }
+  }
   try {
     await (await reddit.submitComment({ id: post.id, text: COMMENT, runAs: 'APP' })).distinguish(true);
   } catch (e) {

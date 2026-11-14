@@ -1,4 +1,5 @@
 import { createDevvitTest } from '@devvit/test/server/vitest';
+import { reddit } from '@devvit/web/server';
 import { Chess } from 'chess.js';
 import { afterEach, expect, vi } from 'vitest';
 import { EPOCH_MS } from '../shared/constants';
@@ -90,4 +91,23 @@ test('over budget answers busy; retry resumes from the cache', async () => {
 test('reply returns the opponent move', async () => {
   const app = setup();
   expect(await (await post(app, '/api/reply', { moves: [MOVES[0]] })).json()).toEqual({ ok: true, move: LINE[1] });
+});
+
+test('me is present when the username lookup returns undefined', async () => {
+  vi.spyOn(reddit, 'getCurrentUsername').mockResolvedValue(undefined);
+  const app = setup();
+  await post(app, '/api/try');
+  const w = await (await post(app, '/api/win', { moves: MOVES })).json();
+  expect(w.results.me).toMatchObject({ rank: 1 });
+  expect((await (await app.request('/api/results')).json()).me).toMatchObject({ rank: 1 });
+});
+
+test('a plain engine error answers busy, not 500', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(EPOCH_MS + 5000);
+  const app = createApp({ createEngine: () => ({ bestMove: async () => { throw new Error('wasm died'); }, close: () => {} }) });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await post(app, '/api/try');
+  expect(await (await post(app, '/api/win', { moves: MOVES })).json()).toEqual({ ok: false, reason: 'busy' });
+  expect(await (await post(app, '/api/reply', { moves: [MOVES[0]] })).json()).toEqual({ ok: false, reason: 'busy' });
 });

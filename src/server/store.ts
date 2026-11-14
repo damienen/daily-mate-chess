@@ -11,15 +11,31 @@ const BUCKETS = ['t1', 't2', 't3', 't4', 't5', 't6plus'] as const;
 
 export async function getPlayer(n: number, userId: string): Promise<PlayerState> {
   const h = await redis.hGetAll(uKey(n, userId));
-  return { tries: Number(h.tries ?? 0), solved: h.solved === '1', moves: h.moves ? Number(h.moves) : null };
+  // `moves` is the claim field (see recordWin), so it alone defines "solved".
+  return { tries: Number(h.tries ?? 0), solved: h.moves !== undefined, moves: h.moves ? Number(h.moves) : null };
 }
 
 export async function recordTry(n: number, userId: string): Promise<number> {
-  const p = await getPlayer(n, userId);
-  if (p.solved) return p.tries;
-  const tries = await redis.hIncrBy(uKey(n, userId), 'tries', 1);
-  if (tries === 1) await redis.hIncrBy(statsKey(n), 'players', 1);
-  return tries;
+  const key = uKey(n, userId);
+  // Watched transaction: a win claimed between the check and the increment aborts it, so the
+  // displayed tries can never exceed the tries used for the leaderboard score.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const txn = await redis.watch(key);
+    const p = await getPlayer(n, userId);
+    if (p.solved) {
+      await txn.unwatch();
+      return p.tries;
+    }
+    await txn.multi();
+    await txn.hIncrBy(key, 'tries', 1);
+    const res = await txn.exec();
+    if (res && res.length > 0) {
+      const tries = Number(res[0]);
+      if (tries === 1) await redis.hIncrBy(statsKey(n), 'players', 1);
+      return tries;
+    }
+  }
+  return (await getPlayer(n, userId)).tries;
 }
 
 async function getStreakRecord(userId: string): Promise<StreakRecord | null> {
@@ -41,11 +57,18 @@ export async function recordWin(a: {
   nowMs: number;
 }): Promise<{ tries: number; streak: Streak }> {
   const key = uKey(a.n, a.userId);
-  // Atomic claim: only the request that flips `solved` records anything.
-  if ((await redis.hSetNX(key, 'solved', '1')) === 1) {
-    const tries = Number((await redis.hGet(key, 'tries')) ?? 1) || 1;
-    await redis.hSet(key, { moves: String(a.moves), at: String(a.nowMs) });
-    await redis.zAdd(lbKey(a.n), { member: a.username, score: score(tries, a.moves, Math.floor((a.nowMs % DAY_MS) / 1000)) });
+  // Atomic claim on `moves`: only the request that creates it records stats.
+  const won = (await redis.hSetNX(key, 'moves', String(a.moves))) === 1;
+  if (won) await redis.hSet(key, { solved: '1', at: String(a.nowMs) });
+  const h = await redis.hGetAll(key);
+  const tries = Number(h.tries ?? 1) || 1;
+  const moves = Number(h.moves);
+  const at = Number(h.at ?? a.nowMs);
+  // Idempotent (same member, same score), so a retry repairs a row lost to a crash after the claim.
+  await redis.zAdd(lbKey(a.n), { member: a.username, score: score(tries, moves, Math.floor((at % DAY_MS) / 1000)) });
+  if (won) {
+    // ponytail: a crash between the claim and these increments loses this player's stats counts
+    // (exactly-once is kept; they are not repairable without a second claim field).
     await redis.hIncrBy(statsKey(a.n), 'solved', 1);
     await redis.hIncrBy(statsKey(a.n), tries >= 6 ? 't6plus' : `t${tries}`, 1);
   }
@@ -54,8 +77,7 @@ export async function recordWin(a: {
     const rec = nextStreak(await getStreakRecord(a.userId), a.n, a.today);
     await redis.hSet(streakKey(a.userId), { current: String(rec.current), best: String(rec.best), last: String(rec.last) });
   }
-  const p = await getPlayer(a.n, a.userId);
-  return { tries: p.tries, streak: await getStreak(a.userId, a.today) };
+  return { tries, streak: await getStreak(a.userId, a.today) };
 }
 
 export async function getResults(n: number, username: string | null): Promise<ResultsResponse> {

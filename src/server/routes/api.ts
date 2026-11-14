@@ -18,6 +18,9 @@ async function readMoves(req: Request): Promise<string[] | null> {
   return moves.every((m) => typeof m === 'string' && UCI.test(m)) ? (moves as string[]) : null;
 }
 
+/** One name for the leaderboard member and the `me` lookup: the username, else the user id. */
+const memberName = async (userId: string) => (await reddit.getCurrentUsername()) ?? userId;
+
 export function createApi(deps: { createEngine: () => Engine }) {
   const api = new Hono();
 
@@ -59,16 +62,16 @@ export function createApi(deps: { createEngine: () => Engine }) {
     if (!moves) return c.json<WinResponse>({ ok: false, reason: 'illegal' });
     const today = puzzleNumber(Date.now());
     const n = puzzleN(today);
-    const username = (await reddit.getCurrentUsername()) ?? null;
     const player = await getPlayer(n, userId);
     if (player.tries === 0) return c.json<WinResponse>({ ok: false, reason: 'not-started' });
+    const member = await memberName(userId);
     if (player.solved) {
       return c.json<WinResponse>({
         ok: true,
         tries: player.tries,
         moves: player.moves ?? moves.length,
         streak: await getStreak(userId, today),
-        results: await getResults(n, username),
+        results: await getResults(n, member),
       });
     }
     const engine = deps.createEngine();
@@ -83,7 +86,7 @@ export function createApi(deps: { createEngine: () => Engine }) {
         n,
         today,
         userId,
-        username: username ?? userId,
+        username: member,
         moves: verdict.moves,
         nowMs: Date.now(),
       });
@@ -92,11 +95,11 @@ export function createApi(deps: { createEngine: () => Engine }) {
         tries,
         moves: verdict.moves,
         streak,
-        results: await getResults(n, username),
+        results: await getResults(n, member),
       });
     } catch (e) {
-      if (e instanceof BusyError) return c.json<WinResponse>({ ok: false, reason: 'busy' });
-      throw e;
+      if (!(e instanceof BusyError)) console.error('win failed', e);
+      return c.json<WinResponse>({ ok: false, reason: 'busy' });
     } finally {
       engine.close();
     }
@@ -112,8 +115,8 @@ export function createApi(deps: { createEngine: () => Engine }) {
         await nextReply(puzzleFor(n).fen, moves, withBudget(cachedReply(engine), Date.now() + VERIFY_BUDGET_MS)),
       );
     } catch (e) {
-      if (e instanceof BusyError) return c.json<ReplyResponse>({ ok: false, reason: 'busy' });
-      throw e;
+      if (!(e instanceof BusyError)) console.error('reply failed', e);
+      return c.json<ReplyResponse>({ ok: false, reason: 'busy' });
     } finally {
       engine.close();
     }
@@ -121,8 +124,8 @@ export function createApi(deps: { createEngine: () => Engine }) {
 
   api.get('/results', async (c) => {
     const n = puzzleN(puzzleNumber(Date.now()));
-    const username = context.userId ? ((await reddit.getCurrentUsername()) ?? null) : null;
-    return c.json(await getResults(n, username));
+    const userId = context.userId;
+    return c.json(await getResults(n, userId ? await memberName(userId) : null));
   });
 
   return api;

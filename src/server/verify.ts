@@ -1,9 +1,10 @@
 import { Chess, type Move } from 'chess.js';
 import { MAX_WIN_MOVES } from '../shared/constants';
 import type { ReplyResponse } from '../shared/types';
+import { BusyError } from './errors';
 
 export type Reply = (fen: string) => Promise<string>;
-export class BusyError extends Error {}
+export { BusyError };
 export type Verdict =
   | { ok: true; moves: number }
   | { ok: false; reason: 'illegal' | 'mismatch' | 'not-mate' | 'too-long' };

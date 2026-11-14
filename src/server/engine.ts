@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import initEngine from 'stockfish/bin/stockfish-19-lite-single.js';
+import { ENGINE_TIMEOUT_MS } from '../shared/constants';
 import { engineCommands } from '../shared/uci';
+import { BusyError } from './errors';
 import { WASM_B64 } from './sfwasm';
 
 export type Engine = { bestMove(fen: string): Promise<string>; close(): void };
 
-const TIMEOUT_MS = 20000;
-
 // The server bundle has no wasm file on disk: serve the embedded copy for any *.wasm read.
+// Safe here: the server process loads no other .wasm file, so every such read is Stockfish's.
 let patched = false;
 function patchFs(): void {
   if (patched) return;
@@ -33,11 +34,12 @@ function run(fen: string): Promise<string> {
       sf = initEngine();
     }
     const e = sf;
+    stale = false; // a stop that never yielded a bestmove must not swallow this search's answer
     const timer = setTimeout(() => {
       e.processCommand('stop');
       stale = true;
-      reject(new Error('engine timeout'));
-    }, TIMEOUT_MS);
+      reject(new BusyError('engine timeout'));
+    }, ENGINE_TIMEOUT_MS);
     e.listener = (line: string) => {
       const m = /^bestmove (\S+)/.exec(line);
       if (!m) return;
