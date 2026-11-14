@@ -38,15 +38,32 @@
 .sq.dark.last {
   background-color: color-mix(in srgb, var(--sq-dark) 30%, var(--sq-last));
 }
+/* Check: a pale red wash under a heavy red frame, so a black king stays legible (about 8:1 against the piece in both themes). */
 .sq.check {
-  background-color: var(--accent);
+  background-color: color-mix(in srgb, var(--sq-light) 60%, var(--accent));
+  background-image: none;
+  box-shadow: inset 0 0 0 max(4px, 1cqi) var(--accent);
 }
 .sq.selected {
   box-shadow: inset 0 0 0 max(3px, 0.7cqi) var(--board-ink);
 }
+.sq.check.selected {
+  box-shadow:
+    inset 0 0 0 max(3px, 0.7cqi) var(--board-ink),
+    inset 0 0 0 max(7px, 1.7cqi) var(--accent);
+}
+/* Two-tone focus ring (ink outside, cream inside) so it shows on every square state. */
 .sq:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
+  outline: 2px solid var(--board-ink);
+  outline-offset: -2px;
+}
+.sq:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+  border: 2px solid #fff8ee;
+  pointer-events: none;
 }
 .sq.own,
 .sq.target {
@@ -91,9 +108,6 @@
   font: 500 max(10px, 2.6cqi) / 1 var(--font-mono);
   color: var(--board-ink);
   pointer-events: none;
-}
-.sq.check .coord {
-  color: var(--on-accent);
 }
 /* Tucked into the corners and drawn over the piece, as Lichess does, so a piece never hides them. */
 .coord.rank {

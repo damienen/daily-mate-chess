@@ -6,19 +6,29 @@ import { Coords, Piece } from './Piece';
 import { cellOf, pieceCode, pieceName, squareAt } from './squares';
 
 type Props = {
+  /** Position to show. Update it in the same render as `lastMove`, or the slide is skipped or wrong. */
   fen: string;
+  /** Side at the bottom; also the side whose pieces can be selected. */
   orientation: Side;
   interactive: boolean;
+  /** Target squares for a piece. Pass a memoised function (useCallback keyed on the position): it is a memo dependency. */
   legalTargets: (from: string) => string[];
+  /** Called on a tap of a legal target. Promotion is the caller's job. */
   onMove: (from: string, to: string) => void;
+  /** Move that produced `fen`; its piece slides in when `fen` changes. Update together with `fen`. */
   lastMove: { from: string; to: string } | null;
   checkSquare: string | null;
+  /** Bump to shake the board (e.g. on an illegal tap). */
   shake: number;
 };
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Controlled board: the caller owns the position and the rules. Tap a piece, then tap a target. */
+/**
+ * Controlled board: the caller owns the position and the rules. Tap a piece, then tap a target.
+ * Layout: `.board` is width 100% (max 560 px), square, so its parent needs a definite width,
+ * and at least 4 px of space around it for the outer rule (an outline that takes no layout space).
+ */
 export function Board({ fen, orientation, interactive, legalTargets, onMove, lastMove, checkSquare, shake }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const cells = parseFenBoard(fen);
@@ -45,11 +55,21 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
     }
   };
 
-  // Slide the piece that just arrived from its origin square.
+  // Slide the piece that just arrived from its origin square: only when the position changed in this
+  // commit (not on first mount or a re-orientation) and it is consistent with that move.
   const from = lastMove?.from;
   const to = lastMove?.to;
+  const prevFen = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!from || !to || reducedMotion()) return;
+    const prev = prevFen.current;
+    prevFen.current = fen;
+    if (prev === null || prev === fen || !from || !to || reducedMotion()) return;
+    const now = parseFenBoard(fen);
+    const at = (sq: string) => {
+      const { col, row } = cellOf(sq, 'w');
+      return now[row * 8 + col] ?? null;
+    };
+    if (at(from) !== null || at(to) === null) return;
     const el = ref.current?.querySelector<HTMLElement>(`[data-sq="${to}"] .piece`);
     if (!el) return;
     const a = cellOf(from, orientation);
@@ -60,7 +80,7 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
       { duration: 150, easing: 'cubic-bezier(.2,.7,.3,1)' },
     );
     anim.onfinish = anim.oncancel = () => el.classList.remove('moving');
-  }, [from, to, orientation]);
+  }, [fen, from, to, orientation]);
 
   // A short horizontal shake each time the caller bumps `shake`.
   useEffect(() => {
@@ -88,7 +108,7 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
         if (interactive && isOwn(piece)) cls.push('own');
         let label = `${square}, ${piece ? pieceName(piece) : 'empty'}`;
         if (square === checkSquare) label += ', in check';
-        if (square === selected) label += ', selected';
+        if (square === from || square === to) label += ', last move';
         if (target) label += piece ? ', can capture' : ', can move here';
         return (
           <button
@@ -97,6 +117,7 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
             data-sq={square}
             className={cls.join(' ')}
             aria-label={label}
+            aria-pressed={interactive ? square === selected : undefined}
             aria-disabled={!interactive || undefined}
             onClick={() => tap(square)}
           >

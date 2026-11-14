@@ -1,12 +1,13 @@
 /* Daily Chess design tokens: a chess club's printed bulletin. Paper and ink, one deep-red accent. */
 
-/* Fonts are bundled (latin only); the client iframe cannot fetch them. */
+/* Fonts are bundled (latin only); the client iframe cannot fetch them. Fraunces is the wght-axis
+   file (36 KB); the opsz+wght file is 67 KB for an optical-size axis we barely use. */
 @font-face {
   font-family: 'Fraunces';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2')
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2')
     format('woff2-variations');
 }
 @font-face {
@@ -33,10 +34,6 @@
   --board-ink: #1f1b16; /* frame, coordinates, markers: >= 5.4:1 on both squares */
   --sq-last: #d9c37e; /* last move wash, blended into the square */
 
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --radius-sm: 2px;
-  --radius-md: 4px;
   --gutter: 16px;
   --rule: 1px solid var(--ink);
 }
@@ -65,10 +62,14 @@
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
   --color-on-accent: var(--on-accent);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-mono);
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
+}
+
+/* Theme-independent tokens; static so they are always emitted as :root variables for plain CSS too. */
+@theme static {
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --radius-sm: 2px;
+  --radius-md: 4px;
 }
 
 html,
@@ -76,7 +77,6 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-display);
-  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
