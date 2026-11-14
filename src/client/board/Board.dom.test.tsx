@@ -68,6 +68,10 @@ test('an agent finds the board by name and can select and move', async () => {
   await act(() => Promise.resolve());
   expect(cell('c4').getAttribute('aria-selected')).toBe('true');
 
+  await agent.act({ steps: [{ ref: 'Chess board', action: 'move', args: ['b4', 'h4'] }] });
+  await agent.act({ steps: [{ ref: 'Chess board', action: 'move', args: ['a6', 'a5'] }] });
+  expect(onMove).not.toHaveBeenCalled(); // the knight is in the way; the king is not ours
+
   const moved = await agent.act({ steps: [{ ref: 'Chess board', action: 'move', args: ['c4', 'd6'] }] });
   expect(moved.ok, moved.error?.message).toBe(true);
   expect(onMove).toHaveBeenCalledExactlyOnceWith('c4', 'd6');
