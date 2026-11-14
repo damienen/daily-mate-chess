@@ -168,7 +168,9 @@ const defined = definePrimitive({
         grid.keydown(event);
       },
       pointerdown(event: PointerEvent, cell: CellProps, el: HTMLElement) {
-        grid.focus(cell, { reason: 'item-press', event });
+        // The browser focuses the cell itself on press. grid.focus() here would run before mousedown, so Chrome
+        // would treat it as a script focus and draw the keyboard focus ring on every tap; only the tab stop moves.
+        if (event.isPrimary) store.set({ active: { row: cell.row, col: cell.col } });
         const s = store.get();
         const square = cell.value;
         if (!s.interactive || stop || !event.isPrimary || event.button !== 0 || !isOwn(s, square)) return;

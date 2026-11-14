@@ -153,6 +153,8 @@ test('clicks: tap a piece, then a target', async () => {
   const { view, options, cell } = board(WHITE, 'w');
   await view.click(cell('c4'));
   expect(cell('c4').getAttribute('aria-selected')).toBe('true');
+  expect(cell('c4').getAttribute('tabindex')).toBe('0'); // the tab stop follows a press
+  expect(cell('b4').getAttribute('tabindex')).toBe('-1');
   await view.click(cell('d6'));
   expect(options.onMove).toHaveBeenCalledExactlyOnceWith('c4', 'd6');
 });
