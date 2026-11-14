@@ -2,7 +2,25 @@
 import { context, exitExpandedMode, getWebViewMode, requestExpandedMode, showToast } from '@devvit/web/client';
 import { telemetry } from '@devvit/analytics/client/reddit';
 
-export { context, exitExpandedMode, getWebViewMode, requestExpandedMode, showToast };
+export { context, getWebViewMode, showToast };
+
+// A host that refuses the call must not leave a dead tap: log it and tell the player.
+const guard = (call: () => unknown, message: string) => {
+  const fail = (e: unknown) => {
+    console.error(message, e);
+    void Promise.resolve(showToast(message)).catch(() => {});
+  };
+  try {
+    Promise.resolve(call()).catch(fail);
+  } catch (e) {
+    fail(e);
+  }
+};
+
+// Call synchronously from the click handler: Reddit only opens expanded mode from a user gesture.
+export const openGame = (e: MouseEvent) =>
+  guard(() => requestExpandedMode(e, 'game'), 'Could not open the game. Try again.');
+export const closeGame = (e: MouseEvent) => guard(() => exitExpandedMode(e), 'Could not close the game.');
 
 // Devvit Journeys. Events are denied until the app is reviewed; telemetry must never break the game,
 // so every call is fire-and-forget and errors are swallowed.

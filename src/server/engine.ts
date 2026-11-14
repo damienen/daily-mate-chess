@@ -5,7 +5,7 @@ import { engineCommands } from '../shared/uci';
 import { BusyError } from './errors';
 import { WASM_B64 } from './sfwasm';
 
-export type Engine = { bestMove(fen: string): Promise<string>; close(): void };
+export type Engine = { bestMove(fen: string, deadlineMs?: number): Promise<string>; close(): void };
 
 // The server bundle has no wasm file on disk: serve the embedded copy for any *.wasm read.
 // Safe here: the server process loads no other .wasm file, so every such read is Stockfish's.
@@ -39,8 +39,11 @@ const realEngine = (): EngineLike => {
  * the engine only answers that after a previously stopped search has emitted its `bestmove`, so a
  * late answer can never be attributed to the next search. The 8 s timeout covers the sync too.
  */
-function run(e: EngineLike, fen: string): Promise<string> {
+function run(e: EngineLike, fen: string, deadlineMs?: number): Promise<string> {
   return new Promise<string>((resolve, reject) => {
+    // Time spent queued behind other searches counts against the caller's budget.
+    const left = deadlineMs === undefined ? ENGINE_TIMEOUT_MS : Math.min(ENGINE_TIMEOUT_MS, deadlineMs - Date.now());
+    if (left <= 0) return reject(new BusyError('over budget in queue'));
     let ready = false;
     let settled = false;
     const timer = setTimeout(() => {
@@ -48,7 +51,7 @@ function run(e: EngineLike, fen: string): Promise<string> {
       e.listener = () => {};
       e.processCommand('stop');
       reject(new BusyError('engine timeout'));
-    }, ENGINE_TIMEOUT_MS);
+    }, left);
     e.listener = (line: string) => {
       if (!ready) {
         if (line.trim() === 'readyok') {
@@ -77,8 +80,8 @@ const shared = { p: Promise.resolve() as Promise<unknown> }; // all handles shar
 export function createEngine(init: () => EngineLike = realEngine): Engine {
   const q = init === realEngine ? shared : { p: Promise.resolve() as Promise<unknown> };
   return {
-    bestMove(fen) {
-      const p = q.p.then(() => run(init(), fen));
+    bestMove(fen, deadlineMs) {
+      const p = q.p.then(() => run(init(), fen, deadlineMs));
       q.p = p.catch(() => {});
       return p;
     },

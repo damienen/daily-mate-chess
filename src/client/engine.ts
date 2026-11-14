@@ -77,7 +77,8 @@ export function serverOpponent(): Opponent {
     ready: Promise.resolve(),
     async reply(_fen, moves) {
       const r = await api.reply(moves);
-      if (!r.ok) throw new Error(`Server opponent: ${r.reason}`);
+      // Only 'busy' is worth retrying; illegal/over can never succeed, so core ends the try (fatal).
+      if (!r.ok) throw Object.assign(new Error(`Server opponent: ${r.reason}`), { fatal: r.reason !== 'busy' });
       return r.move;
     },
     dispose: () => {},

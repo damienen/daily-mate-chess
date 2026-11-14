@@ -146,8 +146,9 @@ export function createGame(deps: GameDeps) {
         else if (chess.isGameOver()) fail(drawKind(chess));
         else set({ phase: 'playing' });
       },
-      () => {
+      (e: unknown) => {
         if (id !== tryId || closed) return;
+        if ((e as { fatal?: boolean } | null)?.fatal) return fail('unconfirmed'); // retrying can't help
         if (o === opponent && !onServer) switchToServer();
         if (o !== opponent) return askOpponent(); // ask the replacement right away
         error("The opponent didn't answer.", askOpponent);

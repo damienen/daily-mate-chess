@@ -1,5 +1,8 @@
 # Puzzle pipeline
 
+> **WARNING: the pool is frozen once the game has live posts: append new entries at the end only; never reorder or regenerate.**
+> Each post is tied to `POOL[n % length]` and its feed card shows the `fen` stored in `postData`, so changing an existing entry puts the wrong board on a live post. Re-running the pipeline below rewrites the whole pool.
+
 Builds `src/server/puzzles.ts` (the 70-entry daily pool) from the Lichess puzzle database (CC0).
 
     node tools/puzzles/build-pool.mjs        # from daily-chess/, Node 24+

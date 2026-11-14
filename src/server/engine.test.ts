@@ -70,3 +70,31 @@ test('a late bestmove from a timed-out search is never attributed to the next se
     vi.useRealTimers();
   }
 });
+
+test('a queued search whose deadline has passed is rejected without searching', async () => {
+  vi.useFakeTimers();
+  try {
+    const sent: string[] = [];
+    let release = () => {};
+    const fake: EngineLike = {
+      listener: null,
+      processCommand(cmd) {
+        sent.push(cmd);
+        if (cmd === 'isready') fake.listener?.('readyok');
+        else if (cmd.startsWith('go')) release = () => fake.listener?.('bestmove e2e4'); // answers only when released
+      },
+    };
+    const e = createEngine(() => fake);
+    const blocker = e.bestMove('fen-1');
+    const queued = e.bestMove('fen-2', Date.now() + 1000);
+    const result = queued.catch((err: unknown) => err);
+    await vi.advanceTimersByTimeAsync(2000); // the deadline passes while fen-2 is still queued
+    release();
+    expect(await blocker).toBe('e2e4');
+    expect(await result).toBeInstanceOf(BusyError);
+    expect(sent.filter((c) => c === 'isready')).toHaveLength(1); // fen-2 never reached the engine
+    expect(sent.filter((c) => c.startsWith('go'))).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});

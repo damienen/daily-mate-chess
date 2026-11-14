@@ -1,30 +1,50 @@
 // Inline feed view. Must paint in well under a second: no chess.js, no engine, and the board comes from the
 // post's own data with no request. Init and results load afterwards to fill in the numbers.
 import './splash.css';
-import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { InitResponse, ResultsResponse } from '../../shared/types';
 import { api } from '../api';
 import { StaticBoard } from '../board/StaticBoard';
 import { count, puzzleLabel, splashStats } from '../game/format';
-import { context, requestExpandedMode } from '../platform';
+import { context, openGame } from '../platform';
 import { readPost } from '../post';
 
 // Checked, so a malformed post falls back to /api/init instead of breaking the board.
 const post = readPost(context.postData);
 
-// Must run synchronously inside the click: Reddit only opens expanded mode from a user gesture.
-const play = (e: MouseEvent) => requestExpandedMode(e.nativeEvent, 'game');
+const play = (e: MouseEvent) => openGame(e.nativeEvent);
 
 export function Splash() {
   const [init, setInit] = useState<InitResponse | null>(null);
   const [results, setResults] = useState<ResultsResponse | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const seq = useRef(0); // a response from an older load is ignored
+  const loadedAt = useRef(0);
   const load = useCallback(() => {
-    api.init().then(setInit, () => setFailed(true));
-    api.results().then(setResults, () => {});
+    const id = ++seq.current;
+    loadedAt.current = Date.now();
+    // Current data stays on screen until the new data lands, so a refresh never flashes the board.
+    api.init().then(
+      (r) => id === seq.current && (setInit(r), setFailed(false)),
+      () => id === seq.current && setFailed(true),
+    );
+    api.results().then((r) => id === seq.current && setResults(r), () => {});
   }, []);
   useEffect(load, [load]);
+
+  // The expanded game is a separate document and this one stays alive underneath: refresh on return.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible' && Date.now() - loadedAt.current >= 1000) load();
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [load]);
 
   const puzzle = post ?? init;
   const solved = init?.player.solved ?? false;
@@ -32,7 +52,7 @@ export function Splash() {
   const streak = init?.loggedIn ? init.streak.current : 0;
 
   let footer: ReactNode = null;
-  if (failed && !post)
+  if (failed && !puzzle)
     footer = (
       <span>
         Couldn't load the puzzle.{' '}

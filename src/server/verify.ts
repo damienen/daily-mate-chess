@@ -3,7 +3,7 @@ import { MAX_WIN_MOVES } from '../shared/constants';
 import type { ReplyResponse } from '../shared/types';
 import { BusyError } from './errors';
 
-export type Reply = (fen: string) => Promise<string>;
+export type Reply = (fen: string, deadlineMs?: number) => Promise<string>;
 export { BusyError };
 export type Verdict =
   | { ok: true; moves: number }
@@ -53,6 +53,6 @@ export async function nextReply(startFen: string, moves: string[], reply: Reply)
 export function withBudget(reply: Reply, deadlineMs: number): Reply {
   return async (fen) => {
     if (Date.now() > deadlineMs) throw new BusyError('over budget');
-    return reply(fen);
+    return reply(fen, deadlineMs);
   };
 }

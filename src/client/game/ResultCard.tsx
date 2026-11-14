@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { msUntilNext } from '../../shared/daily';
 import type { InitResponse, LeaderRow, ResultsResponse, Streak } from '../../shared/types';
 import { api } from '../api';
-import { exitExpandedMode } from '../platform';
+import { closeGame } from '../platform';
 import { clock, community, count, triesMoves } from './format';
 
 type Props = {
@@ -172,7 +172,7 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
           <button
             type="button"
             className="min-h-11 rounded-sm bg-accent px-4 font-mono text-[15px] font-medium text-on-accent active:opacity-85"
-            onClick={(e) => exitExpandedMode(e.nativeEvent)}
+            onClick={(e) => closeGame(e.nativeEvent)}
           >
             Discuss the line
           </button>

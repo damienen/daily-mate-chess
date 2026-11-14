@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { context, reddit } from '@devvit/web/server';
 import { MAX_WIN_MOVES, VERIFY_BUDGET_MS } from '../../shared/constants';
 import { puzzleNumber } from '../../shared/daily';
+import { isValidFenBoard } from '../../shared/fen';
 import type { InitResponse, ReplyResponse, TryResponse, WinResponse } from '../../shared/types';
 import type { Engine } from '../engine';
 import { puzzleFor } from '../puzzles';
@@ -18,8 +19,11 @@ async function readMoves(req: Request): Promise<string[] | null> {
   return moves.every((m) => typeof m === 'string' && UCI.test(m)) ? (moves as string[]) : null;
 }
 
+/** A Reddit API hiccup must not break the game: an unknown username is just null. */
+const currentUsername = () => reddit.getCurrentUsername().then((u) => u ?? null, () => null);
+
 /** One name for the leaderboard member and the `me` lookup: the username, else the user id. */
-const memberName = async (userId: string) => (await reddit.getCurrentUsername()) ?? userId;
+const memberName = async (userId: string) => (await currentUsername()) ?? userId;
 
 export function createApi(deps: { createEngine: () => Engine }) {
   const api = new Hono();
@@ -33,8 +37,12 @@ export function createApi(deps: { createEngine: () => Engine }) {
     const today = puzzleNumber(Date.now());
     const n = puzzleN(today);
     const p = puzzleFor(n);
+    // Posts are tied to POOL[n % length]; a reordered pool would show the wrong board in the feed card.
+    const posted = (context.postData as { fen?: unknown } | undefined)?.fen;
+    if (typeof posted === 'string' && isValidFenBoard(posted) && posted !== p.fen)
+      console.error('puzzle pool changed: post fen differs from the pool for n =', n);
     const userId = context.userId;
-    const username = userId ? ((await reddit.getCurrentUsername()) ?? null) : null;
+    const username = userId ? await currentUsername() : null;
     const res: InitResponse = {
       n,
       fen: p.fen,

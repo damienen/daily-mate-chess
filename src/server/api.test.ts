@@ -123,3 +123,11 @@ test('retrying a win repairs a lost leaderboard row without recounting stats', a
   expect(w.results.me).toMatchObject({ rank: 1, tries: 1, moves: 3 });
   expect(w.results.solved).toBe(0); // stats are not incremented by a repair
 });
+
+test('init still answers when the username lookup throws', async () => {
+  vi.spyOn(reddit, 'getCurrentUsername').mockRejectedValue(new Error('reddit down'));
+  const app = setup();
+  const res = await app.request('/api/init');
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({ username: null, fen: POOL[0]!.fen, par: 3 });
+});
