@@ -33,8 +33,9 @@ function setup(over: Partial<GameDeps> = {}) {
     tries: 0,
     solved: false,
     api,
-    opponent: scripted(REPLIES),
+    opponent: () => scripted(REPLIES),
     serverOpponent: () => scripted([]),
+    delay: vi.fn(async () => {}),
     ...over,
   };
   return { game: createGame(deps), api: deps.api as typeof api, deps };
@@ -69,7 +70,7 @@ describe('game core', () => {
   it('being mated by the opponent fails the try', async () => {
     const { game } = setup({
       fen: 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2',
-      opponent: scripted(['d8h4']),
+      opponent: () => scripted(['d8h4']),
     });
     await play(game, ['g2g4']);
     expect(game.get().phase).toBe('failed');
@@ -78,7 +79,7 @@ describe('game core', () => {
   });
 
   it('counts a try once, on its first move, and not on restart without a move', async () => {
-    const { game, api } = setup({ opponent: scripted(['a6b7', 'a6b7', 'a6b7']) });
+    const { game, api } = setup({ opponent: () => scripted(['a6b7', 'a6b7', 'a6b7']) });
     expect(game.get().tries).toBe(0);
     game.restart();
     await flush();
@@ -105,13 +106,14 @@ describe('game core', () => {
     expect(game.get().phase).toBe('won');
   });
 
-  it('retries busy automatically up to 3 times', async () => {
-    const { game, api } = setup();
+  it('retries busy automatically up to 3 times, backing off 0.5 s, 1.5 s, 3 s', async () => {
+    const { game, api, deps } = setup();
     const busy: WinResponse = { ok: false, reason: 'busy' };
     api.win.mockResolvedValueOnce(busy).mockResolvedValueOnce(busy).mockResolvedValueOnce(busy);
     await play(game, WIN);
     expect(api.win).toHaveBeenCalledTimes(4);
     expect(game.get().phase).toBe('won');
+    expect(vi.mocked(deps.delay!).mock.calls).toEqual([[500], [1500], [3000]]);
 
     const again = setup();
     again.api.win.mockResolvedValue(busy);
@@ -123,7 +125,7 @@ describe('game core', () => {
   it('mismatch fails as unconfirmed and the next try uses the server opponent', async () => {
     const server = scripted(['a6b7']);
     const local = scripted(REPLIES);
-    const { game, api } = setup({ opponent: local, serverOpponent: () => server });
+    const { game, api } = setup({ opponent: () => local, serverOpponent: () => server });
     api.win.mockResolvedValueOnce({ ok: false, reason: 'mismatch' });
     await play(game, WIN);
     expect(game.get().phase).toBe('failed');
@@ -134,21 +136,87 @@ describe('game core', () => {
     expect(local.reply).toHaveBeenCalledTimes(2);
   });
 
-  it('an opponent failure goes to error, and retry asks again', async () => {
-    const opponent = scripted(REPLIES);
-    opponent.reply.mockRejectedValueOnce(new Error('worker died'));
-    const { game } = setup({ opponent });
+  it('a device engine failure switches to the server opponent without an error', async () => {
+    const local = scripted(REPLIES);
+    local.reply.mockRejectedValueOnce(new Error('worker died'));
+    const server = scripted(['a6b7']);
+    const { game } = setup({ opponent: () => local, serverOpponent: () => server });
     await play(game, ['b4a5']);
-    expect(game.get().phase).toBe('error');
-    game.retry();
-    await flush();
-    expect(opponent.reply).toHaveBeenCalledTimes(2);
+    expect(server.reply).toHaveBeenCalledWith(expect.any(String), ['b4a5']);
+    expect(local.dispose).toHaveBeenCalled();
     expect(game.get().phase).toBe('playing');
     expect(game.get().sans).toEqual(['Qa5+', 'Kb7']);
   });
 
+  it('an engine that never gets ready, or cannot be made, is replaced by the server opponent', async () => {
+    const local = scripted(REPLIES);
+    Object.assign(local, { ready: Promise.reject(new Error('no worker')) });
+    const server = scripted(['a6b7']);
+    const a = setup({ opponent: () => local, serverOpponent: () => server });
+    a.game.warmUp();
+    await flush();
+    await play(a.game, ['b4a5']);
+    expect(local.reply).not.toHaveBeenCalled();
+    expect(server.reply).toHaveBeenCalledTimes(1);
+
+    const server2 = scripted(['a6b7']);
+    const b = setup({ opponent: () => { throw new Error('Worker blocked'); }, serverOpponent: () => server2 });
+    await play(b.game, ['b4a5']);
+    expect(server2.reply).toHaveBeenCalledTimes(1);
+    expect(b.game.get().phase).toBe('playing');
+  });
+
+  it('a server opponent failure goes to error, and retry asks again', async () => {
+    const local = scripted([]);
+    local.reply.mockRejectedValue(new Error('worker died'));
+    const server = scripted(REPLIES);
+    server.reply.mockRejectedValueOnce(new Error('offline'));
+    const { game } = setup({ opponent: () => local, serverOpponent: () => server });
+    await play(game, ['b4a5']);
+    expect(game.get().phase).toBe('error');
+    game.retry();
+    await flush();
+    expect(server.reply).toHaveBeenCalledTimes(2);
+    expect(game.get().phase).toBe('playing');
+  });
+
+  it('makes no engine for a solved puzzle until play again', () => {
+    const make = vi.fn(() => scripted(REPLIES));
+    const { game } = setup({ solved: true, tries: 1, opponent: make });
+    game.warmUp();
+    expect(make).not.toHaveBeenCalled();
+    game.playAgain();
+    expect(make).toHaveBeenCalledTimes(1);
+  });
+
+  it('not-started: counts the lost try and sends the win again', async () => {
+    const { game, api } = setup();
+    api.win.mockResolvedValueOnce({ ok: false, reason: 'not-started' });
+    await play(game, WIN);
+    expect(api.tryStart).toHaveBeenCalledTimes(2);
+    expect(api.win).toHaveBeenCalledTimes(2);
+    expect(game.get().phase).toBe('won');
+
+    const again = setup();
+    again.api.win.mockResolvedValue({ ok: false, reason: 'not-started' });
+    await play(again.game, WIN);
+    expect(again.api.win).toHaveBeenCalledTimes(2);
+    expect(again.game.get().phase).toBe('error');
+  });
+
+  it('a rejected mate fails the try instead of offering a retry that cannot work', async () => {
+    for (const reason of ['illegal', 'not-mate', 'too-long'] as const) {
+      const { game, api } = setup();
+      api.win.mockResolvedValue({ ok: false, reason });
+      await play(game, WIN);
+      expect(api.win).toHaveBeenCalledTimes(1);
+      expect(game.get().phase).toBe('failed');
+      expect(game.get().fail).toBe('rejected');
+    }
+  });
+
   it('asks for a promotion piece before committing the move', async () => {
-    const { game } = setup({ fen: '8/4P3/8/8/8/k7/8/K7 w - - 0 1', opponent: scripted(['a3b3']) });
+    const { game } = setup({ fen: '8/4P3/8/8/8/k7/8/K7 w - - 0 1', opponent: () => scripted(['a3b3']) });
     game.move('e7', 'e8');
     expect(game.get().promotion).toEqual({ from: 'e7', to: 'e8' });
     expect(game.get().moves).toEqual([]);

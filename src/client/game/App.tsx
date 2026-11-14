@@ -1,11 +1,12 @@
 import { use, useState } from 'react';
-import type { InitResponse, PostData } from '../../shared/types';
+import type { InitResponse } from '../../shared/types';
 import { StaticBoard } from '../board/StaticBoard';
 import type { Opponent } from '../engine';
 import { context } from '../platform';
+import { readPost } from '../post';
 import { Frame, Game } from './Game';
 
-const post = context.postData as Partial<PostData> | undefined;
+const post = readPost(context.postData);
 
 /** Shown while the puzzle loads (the post's own position, so the page is never blank), or when it fails. */
 export function Waiting({ onRetry }: { onRetry?: () => void }) {
@@ -15,7 +16,7 @@ export function Waiting({ onRetry }: { onRetry?: () => void }) {
       side={post?.side ?? null}
       par={post?.par ?? null}
       counter=""
-      board={post?.fen ? <StaticBoard fen={post.fen} orientation={post.side ?? 'w'} /> : <div className="board" />}
+      board={post ? <StaticBoard fen={post.fen} orientation={post.side} /> : <div className="board" />}
       panel={
         onRetry ? (
           <div className="flex flex-col items-start gap-3" role="alert">
@@ -37,7 +38,7 @@ export function Waiting({ onRetry }: { onRetry?: () => void }) {
 export function App({ first, load, opponent }: {
   first: Promise<InitResponse | null>;
   load: () => Promise<InitResponse | null>;
-  opponent: Opponent;
+  opponent: () => Opponent;
 }) {
   const [initP, setInitP] = useState(first);
   const init = use(initP);

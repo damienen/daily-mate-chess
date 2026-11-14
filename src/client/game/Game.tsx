@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { InitResponse, Side } from '../../shared/types';
 import { Board } from '../board/Board';
 import { PromotionPicker } from '../board/PromotionPicker';
@@ -13,6 +13,7 @@ const FAIL_TEXT: Record<FailKind, string> = {
   repetition: 'Draw by repetition.',
   fifty: 'Draw by the fifty-move rule.',
   material: 'Draw — not enough material to mate.',
+  rejected: "We couldn't confirm that mate. Start a new try.",
   unconfirmed:
     "We couldn't confirm that win — your device's opponent played differently from ours. Try again; the opponent now replies from our server.",
 };
@@ -33,16 +34,14 @@ export function Frame({ n, side, par, counter, board, panel }: {
       <header className="border-b-2 border-ink pb-2">
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="text-[13px] font-semibold tracking-[0.18em] uppercase">Daily Chess</h1>
-          {n !== null && <span className="font-mono text-[13px] text-ink-2">No. {n + 1}</span>}
+          {n !== null && <span className="font-mono text-[13px] text-ink-2">#{n + 1}</span>}
         </div>
         <div className="mt-0.5 flex items-baseline justify-between gap-3">
-          <p className="text-[17px] leading-tight font-medium min-[900px]:text-[22px]">
-            {side && par !== null ? (
+          <p className="min-h-[1.25em] text-[17px] leading-tight font-medium min-[900px]:text-[22px]">
+            {side && par !== null && (
               <>
                 {sideName(side)} to move · <span className="text-accent-text">Par: mate in {par}</span>
               </>
-            ) : (
-              ' '
             )}
           </p>
           <p className="text-[17px] leading-tight font-semibold tabular-nums whitespace-nowrap min-[900px]:text-[22px]">{counter}</p>
@@ -95,25 +94,30 @@ const btn = 'min-h-11 rounded-sm px-4 font-mono text-[14px] font-medium';
 const primary = `${btn} bg-accent text-on-accent active:opacity-85`;
 const secondary = `${btn} border border-ink active:bg-paper-2 disabled:border-ink-2/40 disabled:text-ink-2/60`;
 
-export function Game({ init, opponent }: { init: InitResponse; opponent: Opponent }) {
+export function Game({ init, opponent }: { init: InitResponse; opponent: () => Opponent }) {
   const { state, game, targets } = useGame(init, opponent);
   const [shake, setShake] = useState(0);
 
-  useEffect(() => track.ready(), []);
+  const boardBox = useRef<HTMLDivElement>(null);
+  const solvedOnLoad = init.player.solved;
 
-  // The board only reports legal moves; a tap elsewhere while a piece is selected is an illegal try.
-  const onBoardClick = (e: MouseEvent<HTMLDivElement>) => {
-    const sq = (e.target as HTMLElement).closest('[data-sq]');
-    if (!sq || !e.currentTarget.querySelector('.sq.selected')) return;
-    if (!sq.classList.contains('target') && !sq.classList.contains('own')) setShake((s) => s + 1);
-  };
+  // The board is interactive now, unless the puzzle was already solved (then it shows the result card).
+  useEffect(() => {
+    if (!solvedOnLoad) track.ready();
+  }, [solvedOnLoad]);
+
+  // After "Play again for fun" the card is gone: put focus on the board's first piece.
+  useEffect(() => {
+    if (state.practice) boardBox.current?.querySelector<HTMLElement>('.sq.own')?.focus();
+  }, [state.practice]);
 
   const won = state.phase === 'won';
   const counter = state.practice ? 'Practice' : won ? '' : `Try ${state.started ? state.tries : state.tries + 1}`;
 
   const board = (
-    // On a phone the won board shrinks to a small diagram so the result card fits below it.
-    <div onClick={onBoardClick} className={won ? 'mx-auto max-[899px]:w-[max(120px,calc(100dvh-490px))]' : undefined}>
+    // On a phone the won board shrinks to a small diagram so the result card fits below it with no scrolling
+    // (top 5 rows under 800 px tall, top 10 from 800 px; see ResultCard).
+    <div ref={boardBox} className={won ? 'mx-auto max-[899px]:w-[max(120px,calc(100dvh-490px))] max-[899px]:[@media(min-height:800px)]:w-[calc(100dvh-620px)]' : undefined}>
       <Board
         fen={state.fen}
         orientation={init.side}
@@ -123,6 +127,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: Opponen
         lastMove={state.lastMove}
         checkSquare={state.check}
         shake={shake}
+        onIllegalTap={() => setShake((s) => s + 1)}
       />
       {state.promotion && (
         <div className="absolute inset-0 grid place-items-center bg-paper/60">

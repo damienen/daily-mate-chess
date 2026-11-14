@@ -14,8 +14,14 @@ const quietly = (send: () => Promise<unknown>) => {
   }
 };
 
+let readySent = false; // once per page, even when StrictMode runs effects twice
+
 export const track = {
-  ready: () => quietly(() => telemetry.appReady()),
+  ready: () => {
+    if (readySent) return;
+    readySent = true;
+    quietly(() => telemetry.appReady());
+  },
   start: () => quietly(() => telemetry.startJourney()),
   interaction: (action: string) => quietly(() => telemetry.interaction({ action })),
   end: (game: { win: boolean; score: number }) => quietly(() => telemetry.endJourney({ complete: true, game })),

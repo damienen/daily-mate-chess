@@ -2,24 +2,15 @@
 // post's own data with no request. Init and results load afterwards to fill in the numbers.
 import './splash.css';
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import type { InitResponse, PostData, ResultsResponse } from '../../shared/types';
+import type { InitResponse, ResultsResponse } from '../../shared/types';
 import { api } from '../api';
 import { StaticBoard } from '../board/StaticBoard';
 import { count, puzzleLabel, splashStats } from '../game/format';
 import { context, requestExpandedMode } from '../platform';
+import { readPost } from '../post';
 
-function postData(d: unknown): PostData | null {
-  const p = d as Partial<PostData> | null | undefined;
-  return p &&
-    Number.isInteger(p.n) && p.n! >= 0 &&
-    typeof p.fen === 'string' && p.fen.split(' ')[0]!.split('/').length === 8 &&
-    (p.side === 'w' || p.side === 'b') &&
-    typeof p.par === 'number'
-    ? (p as PostData)
-    : null;
-}
-
-const post = postData(context.postData);
+// Checked, so a malformed post falls back to /api/init instead of breaking the board.
+const post = readPost(context.postData);
 
 // Must run synchronously inside the click: Reddit only opens expanded mode from a user gesture.
 const play = (e: MouseEvent) => requestExpandedMode(e.nativeEvent, 'game');
@@ -86,9 +77,9 @@ export function Splash() {
                   ? `Solved · ${count(init!.player.tries, 'try', 'tries')}`
                   : puzzle
                     ? `${puzzle.side === 'w' ? 'White' : 'Black'} to move`
-                    : ' '}
+                    : null}
               </p>
-              <p className={solved ? undefined : 'text-accent-text'}>{puzzle ? `Par: mate in ${puzzle.par}` : ' '}</p>
+              <p className={solved ? undefined : 'text-accent-text'}>{puzzle && `Par: mate in ${puzzle.par}`}</p>
               <p className="splash-blurb">Find the forced checkmate. Everyone gets the same position; fewest tries wins.</p>
             </div>
             <button type="button" className="splash-play" onClick={play}>

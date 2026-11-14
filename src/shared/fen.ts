@@ -7,3 +7,9 @@ export function parseFenBoard(fen: string): (string | null)[] {
   }
   return out;
 }
+
+/** True when the placement field of `fen` is exactly 8 ranks of 8 squares with valid piece letters. */
+export function isValidFenBoard(fen: string): boolean {
+  const ranks = (fen.split(' ')[0] ?? '').split('/');
+  return ranks.length === 8 && ranks.every((r) => /^[1-8pnbrqkPNBRQK]+$/.test(r) && parseFenBoard(r).length === 8);
+}

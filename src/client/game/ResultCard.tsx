@@ -1,5 +1,5 @@
 import './result.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { msUntilNext } from '../../shared/daily';
 import type { InitResponse, LeaderRow, ResultsResponse, Streak } from '../../shared/types';
 import { api } from '../api';
@@ -48,27 +48,31 @@ function Row({ row, mine, label }: { row: LeaderRow; mine: boolean; label?: stri
   );
 }
 
+// Short screens get the top 5 so the card fits with no scrolling; the player's own row is always shown.
+const SHORT = '(max-width: 899px) and (max-height: 799px), (max-height: 599px)';
+const onResize = (cb: () => void) => {
+  const m = window.matchMedia(SHORT);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+const rowLimit = () => (window.matchMedia(SHORT).matches ? 5 : 10);
+
 function Leaderboard({ results, archive }: { results: ResultsResponse; archive: boolean }) {
+  const limit = useSyncExternalStore(onResize, rowLimit);
+  const shown = results.top.slice(0, limit);
   const me = results.me;
-  const meInTop = me !== null && me.rank <= results.top.length;
-  const box = useRef<HTMLDivElement>(null);
-  // On a short phone the list scrolls; bring the player's own row into view. Only this box scrolls, never the page.
-  useEffect(() => {
-    const el = box.current;
-    const mine = el?.querySelector<HTMLElement>('.lb-mine');
-    if (el && mine) el.scrollTop = Math.max(0, mine.offsetTop + mine.offsetHeight - el.clientHeight);
-  }, [results]);
-  if (!results.top.length) return <p className="text-[15px] text-ink-2">Nobody has solved it yet.</p>;
+  const meShown = me !== null && shown.some((r) => r.username === me.username);
+  if (!shown.length) return <p className="text-[15px] text-ink-2">Nobody has solved it yet.</p>;
   return (
-    <div ref={box} className="relative min-h-0 flex-1 overflow-y-auto min-[900px]:flex-none">
+    <>
       <h3 id="lb-title" className="lb-title">
-        {archive ? 'Top 10' : 'Top 10 today'}
+        {archive ? 'Leaderboard' : "Today's leaderboard"}
       </h3>
       <ol className="lb" aria-labelledby="lb-title">
-        {results.top.map((r) => (
-          <Row key={r.rank} row={r} mine={meInTop && r.username === me.username} />
+        {shown.map((r) => (
+          <Row key={`${r.rank}-${r.username}`} row={r} mine={r.username === me?.username} />
         ))}
-        {me && !meInTop && (
+        {me && !meShown && (
           <>
             <li className="lb-gap" aria-hidden="true">
               ⋯
@@ -77,7 +81,7 @@ function Leaderboard({ results, archive }: { results: ResultsResponse; archive: 
           </>
         )}
       </ol>
-    </div>
+    </>
   );
 }
 
@@ -136,7 +140,7 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col border-t border-ink pt-2 min-[900px]:flex-none">
+      <div className="border-t border-ink pt-2">
         {results ? (
           <Leaderboard results={results} archive={archive} />
         ) : failed ? (

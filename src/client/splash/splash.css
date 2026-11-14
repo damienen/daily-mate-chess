@@ -43,6 +43,7 @@
   font-size: clamp(15px, min(6.5cqh, 5.5cqw), 28px);
   font-weight: 500;
   line-height: 1.2;
+  min-height: 1.2em; /* holds the line while the puzzle loads */
 }
 .splash-lines .splash-blurb {
   display: none;
@@ -117,4 +118,9 @@
 
 .splash-play {
   white-space: nowrap;
+}
+
+/* Skeleton board while a post without usable data waits for /api/init. */
+.splash-board .board:empty {
+  background: var(--paper-2);
 }

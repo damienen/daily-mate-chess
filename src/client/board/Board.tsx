@@ -20,6 +20,8 @@ type Props = {
   checkSquare: string | null;
   /** Bump to shake the board (e.g. on an illegal tap). */
   shake: number;
+  /** A tap, with a piece selected, on a square that is neither a legal target nor one of the player's pieces. */
+  onIllegalTap?: (square: string) => void;
 };
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,7 +31,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
  * Layout: `.board` is width 100% (max 560 px), square, so its parent needs a definite width,
  * and at least 4 px of space around it for the outer rule (an outline that takes no layout space).
  */
-export function Board({ fen, orientation, interactive, legalTargets, onMove, lastMove, checkSquare, shake }: Props) {
+export function Board({ fen, orientation, interactive, legalTargets, onMove, lastMove, checkSquare, shake, onIllegalTap }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const cells = parseFenBoard(fen);
   // A selection belongs to the position it was made in, so a new FEN clears it without an effect.
@@ -51,6 +53,7 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
     } else if (isOwn(pieceOn(square)) && square !== selected) {
       setSel({ fen, square });
     } else {
+      if (selected && !isOwn(pieceOn(square))) onIllegalTap?.(square);
       setSel(null);
     }
   };

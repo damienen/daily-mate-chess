@@ -5,7 +5,7 @@ import type { Opponent } from '../engine';
 // The rules and flow of one puzzle session, without React, a Worker or fetch: tests drive it directly.
 
 export type Phase = 'loading' | 'playing' | 'thinking' | 'failed' | 'submitting' | 'won' | 'error';
-export type FailKind = 'mated' | 'stalemate' | 'repetition' | 'fifty' | 'material' | 'unconfirmed';
+export type FailKind = 'mated' | 'stalemate' | 'repetition' | 'fifty' | 'material' | 'unconfirmed' | 'rejected';
 export type Promo = 'q' | 'r' | 'b' | 'n';
 export type Win = { tries: number; moves: number; streak: Streak; results: ResultsResponse };
 
@@ -30,14 +30,17 @@ export type GameDeps = {
   tries: number;
   solved: boolean;
   api: { tryStart(): Promise<TryResponse>; win(moves: string[]): Promise<WinResponse> };
-  opponent: Opponent;
+  /** Makes the device opponent; called only when the board can be played (never for a solved puzzle). */
+  opponent: () => Opponent;
   serverOpponent: () => Opponent;
+  /** Waits between automatic busy retries; injectable so tests do not wait. */
+  delay?: (ms: number) => Promise<void>;
   track?: { start(): void; interaction(action: string): void; end(r: { win: boolean; score: number }): void };
 };
 
 export type Game = ReturnType<typeof createGame>;
 
-const BUSY_RETRIES = 3;
+const BUSY_BACKOFF_MS = [500, 1500, 3000];
 const EMPTY_RESULTS: ResultsResponse = { players: 0, solved: 0, firstTryPct: null, medianTries: null, top: [], me: null };
 
 /** Legal destination squares for the piece on `from`. */
@@ -58,7 +61,10 @@ const asMove = (from: string, to: string, promotion: string | undefined) =>
 
 export function createGame(deps: GameDeps) {
   const { api, serverOpponent, track } = deps;
-  let opponent = deps.opponent;
+  const delay = deps.delay ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let opponent: Opponent | null = null;
+  let onServer = false;
+  let closed = false; // unmounted: no new engines from late callbacks
   let chess = new Chess(deps.fen);
   let journeyStarted = false;
   let tryId = 0; // bumps on restart, so a late opponent reply for an old try is dropped
@@ -95,6 +101,26 @@ export function createGame(deps: GameDeps) {
     };
   };
 
+  // The device engine is a convenience: if it can't start, errors or times out, our server plays instead.
+  function switchToServer() {
+    opponent?.dispose();
+    opponent = serverOpponent();
+    onServer = true;
+  }
+  function ensureOpponent(): Opponent {
+    if (opponent) return opponent;
+    try {
+      const o = deps.opponent();
+      opponent = o;
+      o.ready.catch(() => {
+        if (opponent === o) switchToServer();
+      });
+    } catch {
+      switchToServer();
+    }
+    return opponent!;
+  }
+
   const fail = (kind: FailKind) => set({ phase: 'failed', fail: kind });
 
   const error = (message: string, again: () => void) => {
@@ -105,7 +131,8 @@ export function createGame(deps: GameDeps) {
   function askOpponent() {
     const id = tryId;
     set({ phase: 'thinking', error: null });
-    opponent.reply(chess.fen(), state.moves).then(
+    const o = ensureOpponent();
+    o.reply(chess.fen(), state.moves).then(
       (uci) => {
         if (id !== tryId) return;
         let san: string;
@@ -120,7 +147,10 @@ export function createGame(deps: GameDeps) {
         else set({ phase: 'playing' });
       },
       () => {
-        if (id === tryId) error("The opponent didn't answer.", askOpponent);
+        if (id !== tryId || closed) return;
+        if (o === opponent && !onServer) switchToServer();
+        if (o !== opponent) return askOpponent(); // ask the replacement right away
+        error("The opponent didn't answer.", askOpponent);
       },
     );
   }
@@ -129,17 +159,24 @@ export function createGame(deps: GameDeps) {
     set({ phase: 'submitting', error: null });
     if (state.practice) return set({ phase: 'won' });
     const moves = state.moves;
-    let res: WinResponse | null = null;
+    let res: WinResponse;
     try {
       await tryStarted;
-      for (let i = 0; i <= BUSY_RETRIES; i++) {
+      res = await api.win(moves);
+      if (!res.ok && res.reason === 'not-started') {
+        // The try's /api/try was lost on the way: count it now and send the win again.
+        const t = await api.tryStart();
+        if (t.tries > 0) set({ tries: t.tries });
         res = await api.win(moves);
+      }
+      for (const ms of BUSY_BACKOFF_MS) {
         if (res.ok || res.reason !== 'busy') break;
+        await delay(ms);
+        res = await api.win(moves);
       }
     } catch {
       return error("Couldn't reach the server to confirm your mate.", () => void submit());
     }
-    if (!res) return;
     if (res.ok) {
       set({ phase: 'won', win: { tries: res.tries, moves: res.moves, streak: res.streak, results: res.results } });
       track?.end({ win: true, score: res.tries });
@@ -149,13 +186,14 @@ export function createGame(deps: GameDeps) {
         win: { tries: state.tries, moves: moves.length, streak: { current: 0, best: 0 }, results: EMPTY_RESULTS },
       });
     } else if (res.reason === 'mismatch') {
-      opponent.dispose();
-      opponent = serverOpponent();
+      switchToServer();
       fail('unconfirmed');
     } else if (res.reason === 'busy') {
       error('The server is busy checking your mate.', () => void submit());
-    } else {
+    } else if (res.reason === 'not-started') {
       error("We couldn't confirm that mate.", () => void submit());
+    } else {
+      fail('rejected'); // illegal, not-mate, too-long: sending it again can't help
     }
   }
 
@@ -237,7 +275,14 @@ export function createGame(deps: GameDeps) {
       reset(state.practice);
     },
     playAgain() {
-      if (state.phase === 'won') reset(true);
+      if (state.phase !== 'won') return;
+      reset(true);
+      ensureOpponent();
+    },
+    /** Starts the device engine early, unless the puzzle is already solved and not being replayed. */
+    warmUp() {
+      closed = false;
+      if (state.phase !== 'won' || state.practice) ensureOpponent();
     },
     retry() {
       if (state.phase !== 'error' || !retry) return;
@@ -245,6 +290,11 @@ export function createGame(deps: GameDeps) {
       retry = null;
       again();
     },
-    dispose: () => opponent.dispose(),
+    dispose() {
+      closed = true;
+      opponent?.dispose();
+      opponent = null;
+      onServer = false;
+    },
   };
 }
