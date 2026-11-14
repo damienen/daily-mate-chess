@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unused-vars -- stand-ins keep the real signatures */
 // Stand-in for `@devvit/web/client`, used only by the local harness. Navigation is allowed here.
-declare const __LOCAL_POST_DATA__: unknown;
+// Injected into each page by the harness (vite.local.config.ts), so it is fresh per page load.
+const postData = (window as unknown as { __LOCAL_POST_DATA__?: unknown }).__LOCAL_POST_DATA__;
 
-export const context = { postData: __LOCAL_POST_DATA__, postId: 't3_local', subredditName: 'local' };
+export const context = { postData, postId: 't3_local', subredditName: 'local' };
 
 export const requestExpandedMode = (_event: unknown, entry: string, _opts?: { title?: string }) => {
   location.assign(`/${entry === 'default' ? 'splash' : entry}.html`);

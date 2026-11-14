@@ -4,112 +4,139 @@
 import { puzzleNumber } from '../../src/shared/daily';
 import { puzzleFor } from '../../src/server/puzzles';
 
-type Hash = Map<string, string>;
+type Zset = Map<string, number>;
 const strings = new Map<string, { v: string; exp?: number }>();
-const hashes = new Map<string, Hash>();
-const zsets = new Map<string, Map<string, number>>();
+const hashes = new Map<string, Map<string, string>>();
+const zsets = new Map<string, Zset>();
 
+// Every write bumps the key's version; watch() snapshots versions and exec() aborts if any moved.
+const versions = new Map<string, number>();
+const bump = (k: string) => versions.set(k, (versions.get(k) ?? 0) + 1);
+
+// Expiry is only ever set on string keys (via set), so every string read goes through here.
+const str = (k: string) => {
+  const e = strings.get(k);
+  if (e?.exp !== undefined && e.exp <= Date.now()) {
+    strings.delete(k);
+    bump(k);
+    return undefined;
+  }
+  return e;
+};
 const hash = (k: string) => hashes.get(k) ?? hashes.set(k, new Map()).get(k)!;
 const zset = (k: string) => zsets.get(k) ?? zsets.set(k, new Map()).get(k)!;
 const sorted = (k: string) => [...(zsets.get(k) ?? [])].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1));
 
-const commands = {
-  async get(k: string) {
-    const e = strings.get(k);
-    if (e?.exp !== undefined && e.exp <= Date.now()) strings.delete(k);
-    return strings.get(k)?.v;
-  },
-  async set(k: string, v: string, o?: { nx?: boolean; expiration?: Date }) {
-    if (o?.nx && (await this.get(k)) !== undefined) return '';
+// Synchronous command core: transactions run these back to back with no awaits (atomic).
+const ops = {
+  get: (k: string) => str(k)?.v,
+  set(k: string, v: string, o?: { nx?: boolean; expiration?: Date }) {
+    if (o?.nx && str(k)) return '';
     strings.set(k, { v, ...(o?.expiration ? { exp: o.expiration.getTime() } : {}) });
+    bump(k);
     return 'OK';
   },
-  async del(...keys: string[]) {
-    for (const k of keys) [strings, hashes, zsets].forEach((m) => m.delete(k));
+  del(...keys: string[]) {
+    for (const k of keys) {
+      [strings, hashes, zsets].forEach((m) => m.delete(k));
+      bump(k);
+    }
   },
-  async incrBy(k: string, n: number) {
-    const v = Number((await this.get(k)) ?? 0) + n;
+  incrBy(k: string, n: number) {
+    const v = Number(str(k)?.v ?? 0) + n;
     strings.set(k, { v: String(v) });
+    bump(k);
     return v;
   },
-  async hGet(k: string, f: string) {
-    return hashes.get(k)?.get(f);
-  },
-  async hSet(k: string, fv: Record<string, string>) {
+  hGet: (k: string, f: string) => hashes.get(k)?.get(f),
+  hSet(k: string, fv: Record<string, string>) {
     const h = hash(k);
     let added = 0;
     for (const [f, v] of Object.entries(fv)) {
       if (!h.has(f)) added++;
       h.set(f, v);
     }
+    bump(k);
     return added;
   },
-  async hSetNX(k: string, f: string, v: string) {
+  hSetNX(k: string, f: string, v: string) {
     const h = hash(k);
     if (h.has(f)) return 0;
     h.set(f, v);
+    bump(k);
     return 1;
   },
-  async hGetAll(k: string) {
-    return Object.fromEntries(hashes.get(k) ?? []);
-  },
-  async hIncrBy(k: string, f: string, n: number) {
+  hGetAll: (k: string) => Object.fromEntries(hashes.get(k) ?? []),
+  hIncrBy(k: string, f: string, n: number) {
     const h = hash(k);
     const v = Number(h.get(f) ?? 0) + n;
     h.set(f, String(v));
+    bump(k);
     return v;
   },
-  async zAdd(k: string, ...ms: { member: string; score: number }[]) {
+  zAdd(k: string, ...ms: { member: string; score: number }[]) {
     const z = zset(k);
     let added = 0;
     for (const m of ms) {
       if (!z.has(m.member)) added++;
       z.set(m.member, m.score);
     }
+    bump(k);
     return added;
   },
-  // Only `by: 'rank'`, ascending (what the server uses).
-  async zRange(k: string, start: number, stop: number, _o?: { by: 'rank' }) {
+  // Only ascending `by: 'rank'` is implemented; anything else fails loudly.
+  zRange(k: string, start: number, stop: number, o?: Record<string, unknown>) {
+    const extra = Object.entries(o ?? {}).filter(([key, v]) => !(key === 'by' && v === 'rank'));
+    if (extra.length) throw new Error(`local redis shim: zRange option(s) not implemented: ${extra.map(([key]) => key).join(', ')}`);
     const all = sorted(k);
     return all.slice(start, stop < 0 ? all.length + stop + 1 : stop + 1).map(([member, score]) => ({ member, score }));
   },
-  async zRank(k: string, m: string) {
+  zRank(k: string, m: string) {
     const i = sorted(k).findIndex(([x]) => x === m);
     return i < 0 ? undefined : i;
   },
-  async zScore(k: string, m: string) {
-    return zsets.get(k)?.get(m);
-  },
-  async zCard(k: string) {
-    return zsets.get(k)?.size ?? 0;
-  },
+  zScore: (k: string, m: string) => zsets.get(k)?.get(m),
+  zCard: (k: string) => zsets.get(k)?.size ?? 0,
 };
+type Ops = typeof ops;
+type Name = keyof Ops;
+type AsyncOps = { [N in Name]: (...a: Parameters<Ops[N]>) => Promise<Awaited<ReturnType<Ops[N]>>> };
+const names = Object.keys(ops) as Name[];
+const call = (n: Name, a: unknown[]) => (ops[n] as (...x: unknown[]) => unknown)(...a);
 
-// watch/multi/exec: the process is single-threaded between awaits, so a watched key never changes
-// under us; commands queue after multi() and run in order on exec().
-type Fn = (...a: never[]) => Promise<unknown>;
-const run = (name: string, args: unknown[]) => (commands as unknown as Record<string, Fn>)[name]!(...(args as never[]));
+const commands = Object.fromEntries(names.map((n) => [n, async (...a: unknown[]) => call(n, a)])) as unknown as AsyncOps;
+
+type Txn = AsyncOps & { multi(): Promise<void>; unwatch(): Promise<void>; discard(): Promise<void>; exec(): Promise<unknown[] | null> };
 
 export const redis = {
   ...commands,
-  async watch(..._keys: string[]) {
-    const queue: [string, unknown[]][] = [];
-    const txn: Record<string, unknown> = {
+  async watch(...keys: string[]): Promise<Txn> {
+    const seen = new Map(keys.map((k) => [k, versions.get(k) ?? 0]));
+    let queue: [Name, unknown[]][] = [];
+    const txn = {
       async multi() {},
-      async unwatch() {},
+      async unwatch() {
+        seen.clear();
+      },
+      async discard() {
+        queue = [];
+        seen.clear();
+      },
+      // null = aborted by a concurrent write to a watched key (what Devvit Redis returns).
       async exec() {
-        const out: unknown[] = [];
-        for (const [name, args] of queue) out.push(await run(name, args));
+        for (const [k, v] of seen) if ((versions.get(k) ?? 0) !== v) return null;
+        const out = queue.map(([n, a]) => call(n, a));
+        queue = [];
         return out;
       },
-    };
-    for (const name of Object.keys(commands)) {
-      txn[name] = async (...args: unknown[]) => {
-        queue.push([name, args]);
+    } as Record<string, unknown>;
+    for (const n of names) {
+      txn[n] = async (...a: unknown[]) => {
+        queue.push([n, a]);
         return txn;
       };
     }
-    return txn as { multi(): Promise<void>; unwatch(): Promise<void>; exec(): Promise<unknown[]>; hIncrBy(k: string, f: string, n: number): Promise<unknown> };
+    return txn as Txn;
   },
 };
 

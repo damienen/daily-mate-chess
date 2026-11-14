@@ -5,6 +5,8 @@ import tailwind from '@tailwindcss/vite';
 import { getRequestListener } from '@hono/node-server';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EPOCH_MS } from '../../src/shared/constants';
+import { puzzleNumber } from '../../src/shared/daily';
 import { localPostData } from './devvit-server-shim';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -15,8 +17,7 @@ const shim = (f: string) => path.join(here, f);
 async function seed(server: ViteDevServer) {
   const store = (await server.ssrLoadModule(path.join(root, 'src/server/store.ts'))) as typeof import('../../src/server/store');
   const { n, par } = localPostData();
-  const epoch = Date.UTC(2026, 10, 9);
-  const today = Math.floor((Date.now() - epoch) / 86400000);
+  const today = puzzleNumber(Date.now());
   let s = 12345;
   const rnd = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2 ** 32;
   const names = ['rook_hermit', 'zugzwang_zed', 'knightmare', 'pawnstar', 'en_passant_pat', 'gambit_gus', 'fianchetto', 'mate_in_two', 'castle_kid', 'blunderbuss'];
@@ -25,20 +26,30 @@ async function seed(server: ViteDevServer) {
     const username = `${names[i % names.length]}${i >= names.length ? i : ''}`;
     const tries = rnd() < 0.3 ? 1 : 1 + Math.min(8, Math.floor(-Math.log(1 - rnd()) * 2));
     for (let t = 0; t < tries; t++) await store.recordTry(n, userId);
-    await store.recordWin({ n, today, userId, username, moves: par + Math.floor(rnd() * 5), nowMs: epoch + today * 86400000 + rnd() * 86399000 });
+    await store.recordWin({ n, today, userId, username, moves: par + Math.floor(rnd() * 5), nowMs: EPOCH_MS + today * 86400000 + rnd() * 86399000 });
   }
   console.log(`[local] seeded 40 fake players for puzzle #${n}`);
 }
 
 const serverRoutes = (): Plugin => ({
   name: 'local-server-routes',
+  // Post data is computed per page load and read by the client shim.
+  transformIndexHtml: () => [
+    { tag: 'script', children: `window.__LOCAL_POST_DATA__=${JSON.stringify(localPostData())}`, injectTo: 'head-prepend' },
+  ],
   configureServer(server) {
     let seeded: Promise<void> | undefined;
     server.middlewares.use(async (req, res, next) => {
       if (!/^\/(api|internal)\//.test(req.url ?? '')) return next();
       try {
-        if (process.env.LOCAL_SEED === '1') seeded ??= seed(server);
-        await seeded;
+        if (process.env.LOCAL_SEED === '1') {
+          // A failed seed is not cached: the next request retries it.
+          seeded ??= seed(server).catch((e) => {
+            seeded = undefined;
+            throw e;
+          });
+          await seeded;
+        }
         const { app } = (await server.ssrLoadModule(path.join(root, 'src/server/app.ts'))) as typeof import('../../src/server/app');
         await getRequestListener(app.fetch)(req, res);
       } catch (e) {
@@ -55,7 +66,6 @@ export default defineConfig({
   root: path.join(root, 'src/client'),
   publicDir: path.join(root, 'public'),
   plugins: [react(), tailwind(), serverRoutes()],
-  define: { __LOCAL_POST_DATA__: JSON.stringify(localPostData()) },
   resolve: {
     alias: {
       '@devvit/web/client': shim('devvit-client-shim.ts'),

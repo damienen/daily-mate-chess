@@ -38,6 +38,9 @@ To reset, stop and restart `npm run local`.
 
 - One fixed user (`t2_local`, `local_player`); to see another player's view, restart or use `LOCAL_LOGGED_OUT=1`.
 - The shim implements only the Redis/Reddit calls the server uses today. A new call fails loudly (`... is not a function`): add it to `devvit-server-shim.ts`.
-- `watch`/`multi`/`exec` are not real isolation; the process is single-threaded so it is enough.
+- `watch`/`multi`/`exec` are real: every write bumps a per-key version, `exec` returns `null` (abort) if a watched key changed, otherwise runs the queue synchronously. `zRange` throws on any option other than `by: 'rank'`.
+- Key expiry is applied on every string read (only `set` creates expiring keys).
+- The post data is injected into each page load; env switches are fixed at process start.
+- Harness files are type-checked via `tools/local/tsconfig.json` (referenced from the root `tsconfig.json`).
 - Vite prints a `configLoader: 'native'` warning about extensionless imports; set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to hide it.
 - Not a substitute for a Reddit playtest: webview sizing, inline vs expanded mode and real telemetry only exist there.
