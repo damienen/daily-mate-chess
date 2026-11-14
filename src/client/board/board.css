@@ -1,0 +1,160 @@
+/* The board as a printed diagram: paper squares, a ruled frame, ink markers. Sized by its container. */
+.board {
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: 2px solid var(--board-ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  container-type: inline-size;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sq {
+  position: relative;
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--sq-light);
+  color: var(--board-ink);
+  font: inherit;
+}
+.sq.dark {
+  background-color: var(--sq-dark);
+  /* Engraver's hatching, as on a printed diagram. A fine line pattern, not a colour gradient. */
+  background-image: repeating-linear-gradient(-45deg, rgb(31 27 22 / 0.13) 0 1px, transparent 1px 4px);
+}
+.sq.last {
+  background-color: color-mix(in srgb, var(--sq-light) 30%, var(--sq-last));
+}
+.sq.dark.last {
+  background-color: color-mix(in srgb, var(--sq-dark) 30%, var(--sq-last));
+}
+.sq.check {
+  background-color: var(--accent);
+}
+.sq.selected {
+  box-shadow: inset 0 0 0 max(3px, 0.7cqi) var(--board-ink);
+}
+.sq:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.sq.own,
+.sq.target {
+  cursor: pointer;
+}
+
+.piece {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* The moving piece paints over the squares it crosses. */
+.piece.moving {
+  z-index: 2;
+}
+
+/* Legal targets: an ink dot on empty squares, an ink ring around a capturable piece. */
+.sq.target::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26%;
+  height: 26%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--board-ink);
+  opacity: 0.6;
+}
+.sq.target.capture::before {
+  width: 90%;
+  height: 90%;
+  box-sizing: border-box;
+  background: none;
+  border: max(2.5px, 0.6cqi) solid var(--board-ink);
+}
+
+.coord {
+  position: absolute;
+  font: 500 max(10px, 2.6cqi) / 1 var(--font-mono);
+  color: var(--board-ink);
+  pointer-events: none;
+}
+.sq.check .coord {
+  color: var(--on-accent);
+}
+/* Tucked into the corners and drawn over the piece, as Lichess does, so a piece never hides them. */
+.coord.rank {
+  top: 3%;
+  left: 4%;
+}
+.coord.file {
+  bottom: 3%;
+  right: 5%;
+}
+
+/* Promotion picker: a ruled slip of paper. */
+.promo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+}
+.promo-title {
+  margin: 0;
+  font: 600 13px / 1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.promo-row {
+  display: flex;
+  gap: 6px;
+}
+.promo-btn {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  background: var(--sq-light);
+  border: 1px solid var(--board-ink);
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.promo-btn:active,
+.promo-btn:hover {
+  background: var(--sq-dark);
+}
+.promo-btn:focus-visible,
+.promo-cancel:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.promo-cancel {
+  min-height: 32px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  font: 500 12px / 1 var(--font-mono);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

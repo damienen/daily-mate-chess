@@ -1,0 +1,91 @@
+/* Daily Chess design tokens: a chess club's printed bulletin. Paper and ink, one deep-red accent. */
+
+/* Fonts are bundled (latin only); the client iframe cannot fetch them. */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2')
+    format('woff2-variations');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light;
+  --paper: #f3eee3; /* page */
+  --paper-2: #e9e2d3; /* recessed panels, pressed buttons */
+  --ink: #1f1b16; /* text, rules: 14.8:1 on paper */
+  --ink-2: #5f574b; /* secondary text: 6.2:1 on paper */
+  --accent: #a1231c; /* check, par, primary button */
+  --accent-text: #a1231c; /* accent used as text: 6.6:1 on paper */
+  --on-accent: #fff8ee; /* text on accent: 7.2:1 */
+
+  /* The board is a printed diagram, so it stays paper-toned in both themes. */
+  --sq-light: #eae0cb;
+  --sq-dark: #bfa98a;
+  --board-ink: #1f1b16; /* frame, coordinates, markers: >= 5.4:1 on both squares */
+  --sq-last: #d9c37e; /* last move wash, blended into the square */
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --gutter: 16px;
+  --rule: 1px solid var(--ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #1c1b19;
+    --paper-2: #262421;
+    --ink: #ede6d7; /* 13.9:1 */
+    --ink-2: #a9a08f; /* 6.7:1 */
+    --accent: #b3271f;
+    --accent-text: #ef6b5c; /* 5.7:1 on paper */
+    --on-accent: #fff8ee; /* 6.2:1 */
+    --sq-light: #d6cbb4;
+    --sq-dark: #a28f72;
+    --sq-last: #c9ae5c;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+}
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
