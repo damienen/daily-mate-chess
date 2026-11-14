@@ -66,6 +66,8 @@ export default defineConfig([
       '**/node_modules/**',
       '**/dist/**',
       '**/build/**',
+      'tools/**',
+      'src/server/sfwasm.ts',
       'eslint.config.js',
       '**/vite.config.ts',
       'devvit.config.ts',
