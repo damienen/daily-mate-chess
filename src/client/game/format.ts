@@ -5,8 +5,6 @@ import type { ResultsResponse } from '../../shared/types';
 /** "1 try", "1,204 tries". */
 export const count = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
-export const triesMoves = (tries: number, moves: number) => `${count(tries, 'try', 'tries')} · ${count(moves, 'move', 'moves')}`;
-
 /** hh:mm:ss, rounded up so it reads 00:00:00 only once the time is actually up. */
 export function clock(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));

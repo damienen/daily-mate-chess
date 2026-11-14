@@ -29,20 +29,23 @@
 }
 .sq.dark {
   background-color: var(--sq-dark);
-  /* Engraver's hatching, as on a printed diagram. A fine line pattern, not a colour gradient. */
-  background-image: repeating-linear-gradient(-45deg, rgb(31 27 22 / 0.13) 0 1px, transparent 1px 4px);
+  /* Book-diagram hatching: crisp diagonal ink lines on pale grey. A line pattern, not a colour gradient. */
+  background-image: repeating-linear-gradient(-45deg, rgb(23 24 26 / 0.3) 0 1px, transparent 1px 4px);
 }
+/* Last move: a light vermilion tint under the hatching, with no frame, so it never reads as check or a selection. */
 .sq.last {
-  background-color: color-mix(in srgb, var(--sq-light) 30%, var(--sq-last));
+  background-color: color-mix(in srgb, var(--sq-light) 70%, var(--accent));
 }
 .sq.dark.last {
-  background-color: color-mix(in srgb, var(--sq-dark) 30%, var(--sq-last));
+  /* Mixed from the light square so the hatched tint stays a clear pink, not a muddy brown. */
+  background-color: color-mix(in srgb, var(--sq-light) 64%, var(--accent));
 }
-/* Check: a pale red wash under a heavy red frame, so a black king stays legible (about 8:1 against the piece in both themes). */
+/* Check: a stronger vermilion wash under a heavy dark-vermilion frame; the frame is what sets it apart from the
+   last-move tint. A black king stays legible on it (ink 8.9:1 light, 7.2:1 dark). */
 .sq.check {
-  background-color: color-mix(in srgb, var(--sq-light) 60%, var(--accent));
+  background-color: color-mix(in srgb, var(--sq-light) 58%, var(--accent));
   background-image: none;
-  box-shadow: inset 0 0 0 max(4px, 1cqi) var(--accent);
+  box-shadow: inset 0 0 0 max(4px, 1cqi) var(--board-accent);
 }
 .sq.selected {
   box-shadow: inset 0 0 0 max(3px, 0.7cqi) var(--board-ink);
@@ -50,9 +53,9 @@
 .sq.check.selected {
   box-shadow:
     inset 0 0 0 max(3px, 0.7cqi) var(--board-ink),
-    inset 0 0 0 max(7px, 1.7cqi) var(--accent);
+    inset 0 0 0 max(7px, 1.7cqi) var(--board-accent);
 }
-/* Two-tone focus ring (ink outside, cream inside) so it shows on every square state. */
+/* Two-tone focus ring (ink outside, white inside) so it shows on every square state. */
 .sq:focus-visible {
   outline: 2px solid var(--board-ink);
   outline-offset: -2px;
@@ -62,7 +65,7 @@
   position: absolute;
   inset: 2px;
   z-index: 1;
-  border: 2px solid #fff8ee;
+  border: 2px solid #fafaf8;
   pointer-events: none;
 }
 .sq.own,
@@ -158,7 +161,7 @@
 }
 .promo-btn:focus-visible,
 .promo-cancel:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 .promo-cancel {

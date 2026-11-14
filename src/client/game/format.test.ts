@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { ResultsResponse } from '../../shared/types';
-import { clock, community, count, puzzleLabel, splashStats, triesMoves } from './format';
+import { clock, community, count, puzzleLabel, splashStats } from './format';
 
 const results = (r: Partial<ResultsResponse>): ResultsResponse => ({
   players: 0, solved: 0, firstTryPct: null, medianTries: null, top: [], me: null, ...r,
@@ -10,8 +10,6 @@ test('count: thousands separators and plurals', () => {
   expect(count(1, 'try', 'tries')).toBe('1 try');
   expect(count(0, 'try', 'tries')).toBe('0 tries');
   expect(count(1204, 'move', 'moves')).toBe('1,204 moves');
-  expect(triesMoves(1, 4)).toBe('1 try · 4 moves');
-  expect(triesMoves(3, 1)).toBe('3 tries · 1 move');
 });
 
 test('clock: hh:mm:ss, never negative', () => {

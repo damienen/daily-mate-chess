@@ -3,7 +3,7 @@ import { postTitle, puzzleNumber } from '../shared/daily';
 import { puzzleFor } from './puzzles';
 
 const COMMENT =
-  "Discussing the line? Please wrap moves in spoiler tags: `>!Qh7+!<`. First try or fifteenth, tell us how it went.";
+  "Talking through the line? Please put moves in spoiler tags, like `>!Qh7+!<`, so nobody gets it by accident. How many tries did it take you?";
 const UNKNOWN = 'created-unknown';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

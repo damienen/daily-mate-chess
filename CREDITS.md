@@ -14,8 +14,8 @@
 
 Both fonts are bundled as WOFF2 files from the `@fontsource` npm packages and are licensed under the SIL Open Font License, Version 1.1, reproduced in full below.
 
-- **Fraunces** (`@fontsource-variable/fraunces`, latin, wght axis):
-  Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)
+- **Newsreader** (`@fontsource/newsreader`, latin, weights 400 and 600):
+  Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 - **IBM Plex Mono** (`@fontsource/ibm-plex-mono`, latin, weight 500):
   Copyright 2017 IBM Corp. All rights reserved.
 

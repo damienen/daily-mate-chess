@@ -20,7 +20,7 @@ export function Waiting({ onRetry }: { onRetry?: () => void }) {
       panel={
         onRetry ? (
           <div className="flex flex-col items-start gap-3" role="alert">
-            <p className="text-[16px] font-medium">Couldn't load the puzzle.</p>
+            <p className="text-[17px] font-semibold">Couldn't load the puzzle.</p>
             <button
               type="button"
               className="min-h-11 rounded-sm bg-accent px-4 font-mono text-[14px] font-medium text-on-accent"

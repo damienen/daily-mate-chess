@@ -32,5 +32,5 @@ export function shownStreak(rec: StreakRecord | null, today: number): Streak {
   return { current: rec.last >= today - 1 ? rec.current : 0, best: rec.best };
 }
 export function postTitle(n: number, side: Side, par: number): string {
-  return `Daily Chess #${n + 1} — ${side === 'w' ? 'White' : 'Black'} to move, mate in ${par}`;
+  return `Daily Chess #${n + 1}: ${side === 'w' ? 'White' : 'Black'} to move, mate in ${par}`;
 }

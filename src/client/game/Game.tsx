@@ -5,17 +5,18 @@ import { PromotionPicker } from '../board/PromotionPicker';
 import type { Opponent } from '../engine';
 import { track } from '../platform';
 import { ResultCard } from './ResultCard';
-import { useGame, type FailKind, type GameState } from './useGame';
+import type { FailKind, GameState } from './core';
+import { useGame } from './useGame';
 
 const FAIL_TEXT: Record<FailKind, string> = {
   mated: 'You were checkmated.',
-  stalemate: "Stalemate — that's a draw.",
+  stalemate: "Stalemate. That's a draw.",
   repetition: 'Draw by repetition.',
   fifty: 'Draw by the fifty-move rule.',
-  material: 'Draw — not enough material to mate.',
+  material: "Draw. There isn't enough material left to mate.",
   rejected: "We couldn't confirm that mate. Start a new try.",
   unconfirmed:
-    "We couldn't confirm that win — your device's opponent played differently from ours. Try again; the opponent now replies from our server.",
+    "We couldn't confirm that win. Your device's opponent played a different move from ours, so the opponent will now reply from our server. Try again.",
 };
 
 const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
@@ -37,14 +38,14 @@ export function Frame({ n, side, par, counter, board, panel }: {
           {n !== null && <span className="font-mono text-[13px] text-ink-2">#{n + 1}</span>}
         </div>
         <div className="mt-0.5 flex items-baseline justify-between gap-3">
-          <p className="min-h-[1.25em] text-[17px] leading-tight font-medium min-[900px]:text-[22px]">
+          <p className="min-h-[1.25em] text-[18px] leading-tight font-semibold min-[900px]:text-[23px]">
             {side && par !== null && (
               <>
                 {sideName(side)} to move · <span className="text-accent-text">Par: mate in {par}</span>
               </>
             )}
           </p>
-          <p className="text-[17px] leading-tight font-semibold tabular-nums whitespace-nowrap min-[900px]:text-[22px]">{counter}</p>
+          <p className="text-[18px] leading-tight font-semibold tabular-nums whitespace-nowrap min-[900px]:text-[23px]">{counter}</p>
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-4 min-[900px]:flex-row min-[900px]:items-start min-[900px]:gap-8">
@@ -82,7 +83,7 @@ function MoveList({ state, startFen, side }: { state: GameState; startFen: strin
         ))}
         {state.phase === 'thinking' && (
           <span className="animate-pulse text-ink-2" role="status" aria-label="Opponent is thinking">
-            ···
+            …
           </span>
         )}
       </p>
@@ -145,7 +146,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
     if (state.phase === 'failed' && state.fail)
       notice = (
         <div className="flex flex-col items-start gap-3 border-2 border-ink bg-paper-2 p-3" role="status">
-          <p className="text-[16px] leading-snug font-medium">{FAIL_TEXT[state.fail]}</p>
+          <p className="text-[17px] leading-snug">{FAIL_TEXT[state.fail]}</p>
           <button type="button" className={primary} onClick={game.restart}>
             Try again
           </button>
@@ -154,7 +155,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
     else if (state.phase === 'error')
       notice = (
         <div className="flex flex-col items-start gap-3 border-2 border-accent p-3" role="alert">
-          <p className="text-[16px] leading-snug font-medium">{state.error}</p>
+          <p className="text-[17px] leading-snug">{state.error}</p>
           <button type="button" className={primary} onClick={game.retry}>
             Retry
           </button>

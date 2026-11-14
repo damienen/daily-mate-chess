@@ -1,14 +1,20 @@
-/* Daily Chess design tokens: a chess club's printed bulletin. Paper and ink, one deep-red accent. */
+/* Daily Chess design tokens: the chess column of a newspaper. Black ink on grey-white newsprint, one vermilion accent. */
 
-/* Fonts are bundled (latin only); the client iframe cannot fetch them. Fraunces is the wght-axis
-   file (36 KB); the opsz+wght file is 67 KB for an optical-size axis we barely use. */
+/* Fonts are bundled (latin only); the client iframe cannot fetch them. Newsreader's latin variable file is 58 KB,
+   so it ships as the two static weights the CSS uses (400 and 600, 22 + 24 KB). Anything asking for 500 gets 400. */
 @font-face {
-  font-family: 'Fraunces';
+  font-family: 'Newsreader';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2')
-    format('woff2-variations');
+  font-weight: 400;
+  src: url('@fontsource/newsreader/files/newsreader-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/newsreader/files/newsreader-latin-600-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'IBM Plex Mono';
@@ -18,21 +24,22 @@
   src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
 }
 
+/* Contrast ratios are WCAG 2 (relative luminance), computed from these hex values. */
 :root {
   color-scheme: light;
-  --paper: #f3eee3; /* page */
-  --paper-2: #e9e2d3; /* recessed panels, pressed buttons */
-  --ink: #1f1b16; /* text, rules: 14.8:1 on paper */
-  --ink-2: #5f574b; /* secondary text: 6.2:1 on paper */
-  --accent: #a1231c; /* check, par, primary button */
-  --accent-text: #a1231c; /* accent used as text: 6.6:1 on paper */
-  --on-accent: #fff8ee; /* text on accent: 7.2:1 */
+  --paper: #f2f2ef; /* page */
+  --paper-2: #e5e5e1; /* recessed panels, pressed buttons */
+  --ink: #17181a; /* text, rules: 15.8:1 on paper, 14.1:1 on paper-2 */
+  --ink-2: #55585c; /* secondary text: 6.4:1 on paper, 5.7:1 on paper-2 */
+  --accent: #d23a1e; /* vermilion fill: check, par, primary button */
+  --accent-text: #b02a12; /* accent used as text: 5.9:1 on paper, 5.2:1 on paper-2 */
+  --on-accent: #f9f8f5; /* text on accent: 4.5:1 */
 
   /* The board is a printed diagram, so it stays paper-toned in both themes. */
-  --sq-light: #eae0cb;
-  --sq-dark: #bfa98a;
-  --board-ink: #1f1b16; /* frame, coordinates, markers: >= 5.4:1 on both squares */
-  --sq-last: #d9c37e; /* last move wash, blended into the square */
+  --sq-light: #f7f7f4;
+  --sq-dark: #d2d3d0; /* under ink hatching */
+  --board-ink: #17181a; /* frame, coordinates, markers: 16.6:1 on light, 11.8:1 on dark squares */
+  --board-accent: #a8240e; /* check frame: 6.7:1 on light, 4.8:1 on dark squares, 3.6:1 on the check wash */
 
   --gutter: 16px;
   --rule: 1px solid var(--ink);
@@ -41,16 +48,16 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --paper: #1c1b19;
-    --paper-2: #262421;
-    --ink: #ede6d7; /* 13.9:1 */
-    --ink-2: #a9a08f; /* 6.7:1 */
-    --accent: #b3271f;
-    --accent-text: #ef6b5c; /* 5.7:1 on paper */
-    --on-accent: #fff8ee; /* 6.2:1 */
-    --sq-light: #d6cbb4;
-    --sq-dark: #a28f72;
-    --sq-last: #c9ae5c;
+    --paper: #151617;
+    --paper-2: #202123;
+    --ink: #e9e9e5; /* 14.9:1 on paper, 13.3:1 on paper-2 */
+    --ink-2: #a2a5a8; /* 7.3:1 on paper, 6.5:1 on paper-2 */
+    --accent: #c93a1f; /* a shade deeper than #e0492c so light text on it still reaches 4.5:1 */
+    --accent-text: #f0704e; /* 6.2:1 on paper, 5.5:1 on paper-2 */
+    --on-accent: #f9f8f5; /* 4.8:1 */
+    --sq-light: #d9dad6; /* dimmed paper */
+    --sq-dark: #b6b7b4;
+    /* board-ink 12.7:1 on light, 8.8:1 on dark squares; board-accent 5.1:1 / 3.6:1 */
   }
 }
 
@@ -66,7 +73,7 @@
 
 /* Theme-independent tokens; static so they are always emitted as :root variables for plain CSS too. */
 @theme static {
-  --font-display: 'Fraunces', Georgia, serif;
+  --font-display: 'Newsreader', Georgia, serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --radius-sm: 2px;
   --radius-md: 4px;

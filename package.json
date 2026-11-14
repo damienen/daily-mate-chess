@@ -23,8 +23,8 @@
     "@devvit/analytics": "^0.15.3",
     "@devvit/start": "0.15.3",
     "@devvit/web": "0.15.3",
-    "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/newsreader": "^5.3.0",
     "@hono/node-server": "2.1.6",
     "chess.js": "^1.4.0",
     "hono": "4.13.17",
@@ -40,6 +40,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "devvit": "0.15.3",
     "eslint": "10.14.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.7",
@@ -49,7 +50,6 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
     "vite": "8.3.7",
-    "vitest": "^5.1.0",
-    "devvit": "0.15.3"
+    "vitest": "^5.1.0"
   }
 }

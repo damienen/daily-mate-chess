@@ -41,7 +41,7 @@
 .splash-lines p {
   margin: 0;
   font-size: clamp(15px, min(6.5cqh, 5.5cqw), 28px);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
   min-height: 1.2em; /* holds the line while the puzzle loads */
 }

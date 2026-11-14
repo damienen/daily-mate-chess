@@ -16,7 +16,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     if (!this.state.failed) return this.props.children;
     return (
       <main className="grid h-full place-items-center p-4 text-center" role="alert">
-        <p className="text-[17px] font-medium">Something went wrong. Reload the post.</p>
+        <p className="text-[17px] font-semibold">Something went wrong. Reload the post.</p>
       </main>
     );
   }

@@ -7,16 +7,16 @@ Every position has a forced mate, so there is always a way through. Finding it i
 ## How to play
 
 1. Open today's "Daily Chess" post. The title tells you the puzzle number, who is to move and the length of the mate.
-2. Tap **Play**. The board opens with your side at the bottom.
+2. Tap "Play". The board opens with your side at the bottom.
 3. Tap one of your pieces, then tap a highlighted square to move it. Pawns that reach the last rank ask what to promote to.
-4. The opponent answers straight away. Keep going.
+4. The opponent replies straight away. Keep going.
 5. Give checkmate and you win.
 6. If anything else ends the game (you get mated, stalemate, repetition, the 50-move rule, not enough material), that try is over and you start again from the opening position.
-7. You can press **Restart** at any time. That ends the current try too.
+7. You can press "Restart" at any time. That ends the current try too.
 
 There is no limit on tries. A try is counted when you make its first move, so reopening the game without moving costs nothing.
 
-Once you have won, the post shows your result: tries, moves, streak, how everyone else did and the leaderboard. Reopening the post shows the same card.
+Once you have won, the post shows your result card with your tries and moves, your streak, how everyone else did, and the leaderboard. Reopen the post later and you get the same card.
 
 ## Scoring and the leaderboard
 
@@ -26,7 +26,7 @@ The leaderboard is ordered by:
 2. Then fewest moves in your winning try.
 3. Then whoever finished earliest in the day.
 
-**Par** is the length of the forced mate, for example "mate in 4". It is a target, not a rule: a longer mate still wins, and a shorter one does not change whether you win. Par is only a target and never changes the ranking; ranking uses the number of moves in your winning try.
+Par is the length of the forced mate, for example "mate in 4". It is something to aim for. A longer mate still wins, and par itself never affects the ranking, which uses the number of moves in your winning try.
 
 Each post has its own leaderboard and its own community stats (how many solved it, how many on the first try, the median number of tries).
 
@@ -46,21 +46,21 @@ Difficulty follows the week. Monday is the easiest, Sunday the hardest.
 
 ## Fair play
 
-- The opponent always answers the same position the same way. That is what makes tries comparable between players. It is Stockfish searching to a fixed depth each time, so there is no luck in it.
+- The opponent always answers the same position the same way, which is what makes tries comparable between players. It is Stockfish searching to a fixed depth every time, so luck plays no part.
 - Every win is replayed move by move on the server before it reaches the leaderboard. A win the server cannot reproduce is not recorded.
-- Any chess puzzle can be solved with an engine, and this one cannot stop that. Play for yourself.
-- The comments are the place to talk lines. Please use spoiler tags, so others can still find the mate themselves.
+- Any chess puzzle can be solved with an engine, and this one can't prevent that. Play for yourself.
+- Talk through lines in the comments. Please use spoiler tags so others can still find the mate themselves.
 
 ## Where the positions come from
 
-The positions come from the Lichess puzzle database, which is released under CC0. Every position in the game was tested by machine against the game's own opponent and kept only if the side to move mates by force within par plus two moves. Each day's position comes from a fixed pool arranged to follow the weekly rhythm above.
+The positions come from the Lichess puzzle database, which is released under CC0. Every position in the game was tested by machine against the game's own opponent and kept only if the side to move mates by force within par plus two moves. Each day's position is taken from a fixed pool, ordered to follow the week described above.
 
 ## Credits and licence
 
 - Opponent: [Stockfish](https://stockfishchess.org/), run in the browser as WebAssembly through the stockfish.js build.
 - Positions: the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0).
 - Chess pieces: the "cburnett" set by Colin M.L. Burnett.
-- Fonts: Fraunces and IBM Plex Mono (SIL Open Font License).
+- Fonts: Newsreader and IBM Plex Mono (SIL Open Font License).
 
 Full notices and licence texts are in [CREDITS.md](CREDITS.md).
 

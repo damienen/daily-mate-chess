@@ -1,14 +1,15 @@
 import './result.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { msUntilNext } from '../../shared/daily';
-import type { InitResponse, LeaderRow, ResultsResponse, Streak } from '../../shared/types';
+import type { InitResponse, LeaderRow, ResultsResponse } from '../../shared/types';
 import { api } from '../api';
 import { closeGame } from '../platform';
-import { clock, community, count, triesMoves } from './format';
+import type { Win } from './core';
+import { clock, community, count } from './format';
 
 type Props = {
   init: InitResponse;
-  win: { tries: number; moves: number; streak: Streak; results: ResultsResponse } | null;
+  win: Win | null;
   onPlayAgain: () => void;
 };
 
@@ -43,7 +44,8 @@ function Row({ row, mine, label }: { row: LeaderRow; mine: boolean; label?: stri
           <span className="truncate">u/{row.username}</span>
         </>
       )}
-      <span className="lb-score">{triesMoves(row.tries, row.moves)}</span>
+      <span className="lb-score">{count(row.tries, 'try', 'tries')}</span>
+      <span className="lb-score">{count(row.moves, 'move', 'moves')}</span>
     </li>
   );
 }
@@ -117,18 +119,15 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
   return (
     <section className="result flex min-h-0 flex-1 flex-col gap-3" aria-labelledby="result-title">
       <div className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="result-title" ref={heading} tabIndex={-1} className="text-[21px] leading-tight font-semibold outline-none min-[900px]:text-[26px]">
-            {moves !== null ? `Mate in ${count(moves, 'move', 'moves')}` : 'Solved'} · {count(tries, 'try', 'tries')}
-          </h2>
-          <span className="shrink-0 font-mono text-[14px] text-accent-text">Par {init.par}</span>
-        </div>
+        <h2 id="result-title" ref={heading} tabIndex={-1} className="text-[21px] leading-tight font-semibold outline-none min-[900px]:text-[26px]">
+          {moves !== null ? `Mate in ${count(moves, 'move', 'moves')}` : 'Solved'} · {count(tries, 'try', 'tries')}
+        </h2>
         {!init.loggedIn ? (
           <p className="text-[15px] leading-snug text-ink-2">Log in to save your streak and join the leaderboard.</p>
         ) : (
           streak.current > 0 && (
             <p className="text-[16px] leading-snug">
-              🔥 {streak.current}-day streak
+              <span className="font-semibold">{streak.current}</span>-day streak
               {streak.best > streak.current && <span className="text-ink-2"> (best {streak.best})</span>}
             </p>
           )
@@ -164,7 +163,7 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
 
       <div className="flex flex-col gap-2 border-t border-ink pt-2">
         {archive ? (
-          <p className="text-[15px] leading-snug text-ink-2">This is an archive puzzle — streaks count on the day.</p>
+          <p className="text-[15px] leading-snug text-ink-2">This is an archive puzzle. Streaks only count on the puzzle's own day.</p>
         ) : (
           <Countdown />
         )}

@@ -68,14 +68,17 @@ export function Splash() {
         </button>
       </span>
     );
-  else if (results)
+  else if (results) {
+    // Under 400 px the header's date already says which day, and the first-try share makes way for the streak.
+    const [played, pct] = splashStats(results).split(' · ');
     footer = (
       <span className="truncate">
-        {/* The header's date already says which day; the word only fits from 400 px up. */}
-        {archive && <span className="max-[399px]:hidden">Archive · </span>}
-        {splashStats(results)}
+        {archive && <span className="max-[399px]:hidden">Archive: </span>}
+        {played}
+        {pct && <span className={streak > 0 ? 'max-[399px]:hidden' : undefined}> · {pct}</span>}
       </span>
     );
+  }
 
   return (
     <main className="splash">
@@ -100,7 +103,7 @@ export function Splash() {
                     : null}
               </p>
               <p className={solved ? undefined : 'text-accent-text'}>{puzzle && `Par: mate in ${puzzle.par}`}</p>
-              <p className="splash-blurb">Find the forced checkmate. Everyone gets the same position; fewest tries wins.</p>
+              <p className="splash-blurb">Find the forced checkmate. Everyone gets the same position, and the fewest tries wins.</p>
             </div>
             <button type="button" className="splash-play" onClick={play}>
               {solved ? 'View result' : 'Play'}
@@ -112,9 +115,8 @@ export function Splash() {
       <footer className="flex min-h-5 items-baseline justify-between gap-3 font-mono text-[13px] text-ink-2">
         {footer}
         {streak > 0 && (
-          <span className="shrink-0 whitespace-nowrap text-ink" aria-label={`${streak}-day streak`}>
-            🔥 {streak}
-            <span className="max-[399px]:hidden">-day streak</span>
+          <span className="shrink-0 whitespace-nowrap text-ink">
+            {streak}-day streak
           </span>
         )}
       </footer>
