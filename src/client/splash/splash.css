@@ -1,0 +1,120 @@
+/* Inline feed view. Fits 288-880 px wide and 320 or 512 px tall with no scrolling: the board is sized
+   from the free space (container units), never from its content. No touch-action: none, no scroll areas. */
+.splash {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 8px;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.splash-body {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+/* Landscape: board left, text and Play to its right. */
+.splash-stage {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.splash-board {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: min(54cqw, 100cqh);
+  padding: 4px; /* room for the board's offset outline */
+  cursor: pointer;
+}
+.splash-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.splash-lines p {
+  margin: 0;
+  font-size: clamp(15px, min(6.5cqh, 5.5cqw), 28px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.splash-lines .splash-blurb {
+  display: none;
+  margin-top: 0.6em;
+  max-width: 26em;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+@container (min-width: 560px) {
+  .splash-lines .splash-blurb {
+    display: block;
+  }
+}
+
+.splash-play {
+  align-self: flex-start;
+  min-width: 7.5rem;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 500 15px / 1 var(--font-mono);
+  cursor: pointer;
+}
+.splash-play:active {
+  opacity: 0.85;
+}
+.splash-play:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Narrow or squarish (phones, and any 320 px-tall view under ~370 px wide): board on top, one row of
+   text and Play beneath. That gives a bigger board than side by side whenever width/height < 7/5. */
+@container (max-aspect-ratio: 7/5) {
+  .splash-stage {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .splash-board {
+    align-self: center;
+    width: min(100cqw, 100cqh - 58px);
+  }
+  .splash-info {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .splash-lines {
+    min-width: 0;
+  }
+  .splash-lines p {
+    font-size: 16px;
+  }
+  .splash-lines .splash-blurb {
+    display: none;
+  }
+  .splash-play {
+    align-self: center;
+    flex-shrink: 0;
+    min-width: 6.5rem;
+    padding: 0 16px;
+  }
+}
+
+.splash-play {
+  white-space: nowrap;
+}

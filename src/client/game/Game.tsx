@@ -112,7 +112,8 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: Opponen
   const counter = state.practice ? 'Practice' : won ? '' : `Try ${state.started ? state.tries : state.tries + 1}`;
 
   const board = (
-    <div onClick={onBoardClick}>
+    // On a phone the won board shrinks to a small diagram so the result card fits below it.
+    <div onClick={onBoardClick} className={won ? 'mx-auto max-[899px]:w-[max(120px,calc(100dvh-490px))]' : undefined}>
       <Board
         fen={state.fen}
         orientation={init.side}
