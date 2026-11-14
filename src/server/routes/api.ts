@@ -66,6 +66,8 @@ export function createApi(deps: { createEngine: () => Engine }) {
     if (player.tries === 0) return c.json<WinResponse>({ ok: false, reason: 'not-started' });
     const member = await memberName(userId);
     if (player.solved) {
+      // Idempotent: repairs a leaderboard row lost to a crash between the claim and the zAdd.
+      await recordWin({ n, today, userId, username: member, moves: player.moves ?? moves.length, nowMs: Date.now() });
       return c.json<WinResponse>({
         ok: true,
         tries: player.tries,

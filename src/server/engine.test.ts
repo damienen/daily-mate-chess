@@ -1,5 +1,6 @@
-import { expect, test } from 'vitest';
-import { createEngine } from './engine';
+import { expect, test, vi } from 'vitest';
+import { BusyError } from './errors';
+import { createEngine, type EngineLike } from './engine';
 
 const SPIKE = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
 const FENS = [
@@ -39,4 +40,33 @@ test('concurrent calls are serialised', { timeout: 60000 }, async () => {
   const e = createEngine();
   const [a, b, c] = await Promise.all([e.bestMove(SPIKE), e.bestMove(FENS[3]!), e.bestMove(SPIKE)]);
   expect([a, b, c]).toEqual(['g8f6', 'd1d8', 'g8f6']);
+});
+
+test('a late bestmove from a timed-out search is never attributed to the next search', async () => {
+  vi.useFakeTimers();
+  try {
+    let stray = false;
+    const fake: EngineLike = {
+      listener: null,
+      processCommand(cmd) {
+        const say = (l: string) => fake.listener?.(l);
+        if (cmd === 'stop') stray = true;
+        else if (cmd === 'isready') {
+          if (stray) say('bestmove a1a1'); // the stopped search finishes before readyok
+          stray = false;
+          say('readyok');
+        } else if (cmd.startsWith('go') && ++goes > 1) say('bestmove e2e4');
+      },
+    };
+    let goes = 0; // the first search never answers
+    const e = createEngine(() => fake);
+    const first = e.bestMove('fen-1');
+    const second = e.bestMove('fen-2');
+    const firstResult = first.catch((err: unknown) => err);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await firstResult).toBeInstanceOf(BusyError);
+    expect(await second).toBe('e2e4');
+  } finally {
+    vi.useRealTimers();
+  }
 });

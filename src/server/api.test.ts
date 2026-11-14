@@ -1,5 +1,5 @@
 import { createDevvitTest } from '@devvit/test/server/vitest';
-import { reddit } from '@devvit/web/server';
+import { reddit, redis } from '@devvit/web/server';
 import { Chess } from 'chess.js';
 import { afterEach, expect, vi } from 'vitest';
 import { EPOCH_MS } from '../shared/constants';
@@ -110,4 +110,16 @@ test('a plain engine error answers busy, not 500', async () => {
   await post(app, '/api/try');
   expect(await (await post(app, '/api/win', { moves: MOVES })).json()).toEqual({ ok: false, reason: 'busy' });
   expect(await (await post(app, '/api/reply', { moves: [MOVES[0]] })).json()).toEqual({ ok: false, reason: 'busy' });
+});
+
+test('retrying a win repairs a lost leaderboard row without recounting stats', async () => {
+  const app = setup();
+  await post(app, '/api/try');
+  // claim taken (moves/at/solved written) but the lb row and stats never landed
+  await redis.hSet('u:0:t2_testuser', { moves: '3', at: String(Date.now()), solved: '1' });
+  const w = await (await post(app, '/api/win', { moves: MOVES })).json();
+  expect(w).toMatchObject({ ok: true, tries: 1, moves: 3 });
+  expect(w.results.top).toHaveLength(1);
+  expect(w.results.me).toMatchObject({ rank: 1, tries: 1, moves: 3 });
+  expect(w.results.solved).toBe(0); // stats are not incremented by a repair
 });

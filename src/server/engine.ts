@@ -20,46 +20,66 @@ function patchFs(): void {
       : (real as (...a: unknown[]) => unknown)(path, ...rest);
 }
 
+export type EngineLike = { listener: ((line: string) => void) | null; processCommand(cmd: string): void };
+
 // ponytail: one Stockfish per process. A second initEngine() in the same process returns stale
 // answers (shares state with the first) and re-init after terminate() is broken too, so the
 // instance is a module singleton, never terminated.
-let sf: ReturnType<typeof initEngine> | null = null;
-let queue: Promise<unknown> = Promise.resolve();
-let stale = false; // a timed-out search will still emit a bestmove; drop it
+let sf: EngineLike | null = null;
+const realEngine = (): EngineLike => {
+  if (!sf) {
+    patchFs();
+    sf = initEngine() as unknown as EngineLike;
+  }
+  return sf;
+};
 
-function run(fen: string): Promise<string> {
+/**
+ * One search at a time. Each search starts with `isready` and ignores every line until `readyok`:
+ * the engine only answers that after a previously stopped search has emitted its `bestmove`, so a
+ * late answer can never be attributed to the next search. The 8 s timeout covers the sync too.
+ */
+function run(e: EngineLike, fen: string): Promise<string> {
   return new Promise<string>((resolve, reject) => {
-    if (!sf) {
-      patchFs();
-      sf = initEngine();
-    }
-    const e = sf;
-    stale = false; // a stop that never yielded a bestmove must not swallow this search's answer
+    let ready = false;
+    let settled = false;
     const timer = setTimeout(() => {
+      settled = true;
+      e.listener = () => {};
       e.processCommand('stop');
-      stale = true;
       reject(new BusyError('engine timeout'));
     }, ENGINE_TIMEOUT_MS);
     e.listener = (line: string) => {
-      const m = /^bestmove (\S+)/.exec(line);
-      if (!m) return;
-      if (stale) {
-        stale = false;
+      if (!ready) {
+        if (line.trim() === 'readyok') {
+          ready = true;
+          // Not re-entrantly: calling into the wasm from inside its own output callback aborts it.
+          queueMicrotask(() => {
+            if (!settled) for (const c of engineCommands(fen)) e.processCommand(c);
+          });
+        }
         return;
       }
+      const m = /^bestmove (\S+)/.exec(line);
+      if (!m) return;
+      settled = true;
       clearTimeout(timer);
       e.listener = () => {};
       resolve(m[1]!);
     };
-    for (const c of engineCommands(fen)) e.processCommand(c);
+    e.processCommand('isready');
   });
 }
 
-export function createEngine(): Engine {
+const shared = { p: Promise.resolve() as Promise<unknown> }; // all handles share the one engine
+
+/** `init` is injectable for tests only; production uses the shared Stockfish instance. */
+export function createEngine(init: () => EngineLike = realEngine): Engine {
+  const q = init === realEngine ? shared : { p: Promise.resolve() as Promise<unknown> };
   return {
     bestMove(fen) {
-      const p = queue.then(() => run(fen));
-      queue = p.catch(() => {});
+      const p = q.p.then(() => run(init(), fen));
+      q.p = p.catch(() => {});
       return p;
     },
     close() {}, // the shared instance lives for the process
