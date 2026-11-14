@@ -1,8 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { OPPONENT_DEPTH } from './constants';
-import { engineCommands } from './uci';
+import { OPPONENT_DEPTH, engineCommands } from './constants';
 
 // The offline pipeline (tools/puzzles/build-pool.mjs) hard-codes the opponent settings; fail if they drift.
 const script = readFileSync(new URL('../../tools/puzzles/build-pool.mjs', import.meta.url), 'utf8');

@@ -1,11 +1,8 @@
 import fs from 'node:fs';
 import initEngine from 'stockfish/bin/stockfish-19-lite-single.js';
-import { ENGINE_TIMEOUT_MS } from '../shared/constants';
-import { engineCommands } from '../shared/uci';
+import { ENGINE_TIMEOUT_MS, engineCommands } from '../shared/constants';
 import { BusyError } from './errors';
 import { WASM_B64 } from './sfwasm';
-
-export type Engine = { bestMove(fen: string, deadlineMs?: number): Promise<string>; close(): void };
 
 // The server bundle has no wasm file on disk: serve the embedded copy for any *.wasm read.
 // Safe here: the server process loads no other .wasm file, so every such read is Stockfish's.
@@ -74,17 +71,14 @@ function run(e: EngineLike, fen: string, deadlineMs?: number): Promise<string> {
   });
 }
 
-const shared = { p: Promise.resolve() as Promise<unknown> }; // all handles share the one engine
-
-/** `init` is injectable for tests only; production uses the shared Stockfish instance. */
-export function createEngine(init: () => EngineLike = realEngine): Engine {
-  const q = init === realEngine ? shared : { p: Promise.resolve() as Promise<unknown> };
-  return {
-    bestMove(fen, deadlineMs) {
-      const p = q.p.then(() => run(init(), fen, deadlineMs));
-      q.p = p.catch(() => {});
-      return p;
-    },
-    close() {}, // the shared instance lives for the process
+/** One search at a time over `init()`'s engine; `init` is injectable for the protocol tests only. */
+export function createSearcher(init: () => EngineLike) {
+  let q: Promise<unknown> = Promise.resolve();
+  return (fen: string, deadlineMs?: number): Promise<string> => {
+    const p = q.then(() => run(init(), fen, deadlineMs));
+    q = p.catch(() => {});
+    return p;
   };
 }
+
+export const bestMove = createSearcher(realEngine);

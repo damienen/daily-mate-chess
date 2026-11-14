@@ -7,5 +7,5 @@
     "rootDir": "../.."
   },
   "include": ["*.ts"],
-  "references": [{ "path": "../tsconfig.server.json" }, { "path": "../tsconfig.shared.json" }]
+  "references": [{ "path": "../tsconfig.server.json" }]
 }

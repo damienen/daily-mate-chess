@@ -11,21 +11,6 @@ const body = async (req: Request) => ((await req.json().catch(() => null)) ?? {}
 telemetryRoutes.post('/journey/start', async (c) => c.json(await telemetry.startJourney()));
 telemetryRoutes.post('/journey/app-ready', async (c) => c.json(await telemetry.appReady()));
 
-telemetryRoutes.post('/journey/progress', async (c) => {
-  const b = await body(c.req.raw);
-  const journeyId = str(b.journeyId);
-  const progress = b.progress;
-  if (!journeyId || typeof progress !== 'number' || progress < 0 || progress > 1) return c.json({ error: 'bad request' }, 400);
-  return c.json(
-    await telemetry.journeyProgress({
-      journeyId,
-      progress,
-      action: str(b.action) ?? '',
-      actionDetails: str(b.actionDetails) ?? '',
-    }),
-  );
-});
-
 telemetryRoutes.post('/journey/interaction', async (c) => {
   const b = await body(c.req.raw);
   const action = str(b.action);

@@ -11,10 +11,6 @@ export const telemetry = {
     log('appReady', {});
     return { receipt };
   },
-  async journeyProgress(r: unknown) {
-    log('progress', r);
-    return { receipt };
-  },
   async journeyInteraction(r: unknown) {
     log('interaction', r);
     return { receipt };

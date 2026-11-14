@@ -16,9 +16,7 @@ export type ResultsResponse = {
   firstTryPct: number | null; medianTries: number | null;
   top: LeaderRow[]; me: LeaderRow | null;
 };
-export type WinRequest = { moves: string[] }; // player moves, UCI, e.g. "e2e4", "e7e8q"
 export type WinFailure = 'illegal' | 'mismatch' | 'busy' | 'not-mate' | 'too-long' | 'not-started' | 'logged-out';
-export type ReplyRequest = { moves: string[] };
 export type ReplyResponse = { ok: true; move: string } | { ok: false; reason: 'illegal' | 'over' | 'busy' };
 export type WinResponse =
   | { ok: true; tries: number; moves: number; streak: Streak; results: ResultsResponse }

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { BusyError } from './errors';
-import { createEngine, type EngineLike } from './engine';
+import { bestMove, createSearcher, type EngineLike } from './engine';
 
 const SPIKE = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
 const FENS = [
@@ -13,32 +13,28 @@ const FENS = [
 ];
 
 test('known moves match the on-Reddit spike', { timeout: 30000 }, async () => {
-  const e = createEngine();
-  expect(await e.bestMove(SPIKE)).toBe('g8f6');
-  expect(await e.bestMove(FENS[1]!)).toBe('e2e4');
-  expect(await e.bestMove(FENS[3]!)).toBe('d1d8');
+  expect(await bestMove(SPIKE)).toBe('g8f6');
+  expect(await bestMove(FENS[1]!)).toBe('e2e4');
+  expect(await bestMove(FENS[3]!)).toBe('d1d8');
 });
 
 // A second Stockfish in one process returns stale answers, so "fresh vs reused" is checked
-// through the engine wrapper's shared instance: order and repetition must not change a move.
+// through the shared instance: order and repetition must not change a move.
 test('deterministic: forward, reverse and repeated calls agree', { timeout: 120000 }, async () => {
-  const e = createEngine();
   const forward: string[] = [];
-  for (const fen of FENS) forward.push(await e.bestMove(fen));
+  for (const fen of FENS) forward.push(await bestMove(fen));
   const reverse: string[] = [];
-  for (const fen of [...FENS].reverse()) reverse.unshift(await e.bestMove(fen));
+  for (const fen of [...FENS].reverse()) reverse.unshift(await bestMove(fen));
   expect(reverse).toEqual(forward);
-  const again = createEngine(); // new handle, same process
   for (const [i, fen] of FENS.entries()) {
-    expect(await again.bestMove(fen)).toBe(forward[i]);
-    expect(await again.bestMove(fen)).toBe(forward[i]);
+    expect(await bestMove(fen)).toBe(forward[i]);
+    expect(await bestMove(fen)).toBe(forward[i]);
   }
   for (const m of forward) expect(m).toMatch(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
 });
 
 test('concurrent calls are serialised', { timeout: 60000 }, async () => {
-  const e = createEngine();
-  const [a, b, c] = await Promise.all([e.bestMove(SPIKE), e.bestMove(FENS[3]!), e.bestMove(SPIKE)]);
+  const [a, b, c] = await Promise.all([bestMove(SPIKE), bestMove(FENS[3]!), bestMove(SPIKE)]);
   expect([a, b, c]).toEqual(['g8f6', 'd1d8', 'g8f6']);
 });
 
@@ -59,9 +55,9 @@ test('a late bestmove from a timed-out search is never attributed to the next se
       },
     };
     let goes = 0; // the first search never answers
-    const e = createEngine(() => fake);
-    const first = e.bestMove('fen-1');
-    const second = e.bestMove('fen-2');
+    const search = createSearcher(() => fake);
+    const first = search('fen-1');
+    const second = search('fen-2');
     const firstResult = first.catch((err: unknown) => err);
     await vi.advanceTimersByTimeAsync(8000);
     expect(await firstResult).toBeInstanceOf(BusyError);
@@ -84,9 +80,9 @@ test('a queued search whose deadline has passed is rejected without searching', 
         else if (cmd.startsWith('go')) release = () => fake.listener?.('bestmove e2e4'); // answers only when released
       },
     };
-    const e = createEngine(() => fake);
-    const blocker = e.bestMove('fen-1');
-    const queued = e.bestMove('fen-2', Date.now() + 1000);
+    const search = createSearcher(() => fake);
+    const blocker = search('fen-1');
+    const queued = search('fen-2', Date.now() + 1000);
     const result = queued.catch((err: unknown) => err);
     await vi.advanceTimersByTimeAsync(2000); // the deadline passes while fen-2 is still queued
     release();

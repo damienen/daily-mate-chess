@@ -1,5 +1,5 @@
 import { Chess, type Move } from 'chess.js';
-import { MAX_WIN_MOVES } from '../shared/constants';
+import { MAX_WIN_MOVES, UCI_MOVE } from '../shared/constants';
 import type { ReplyResponse } from '../shared/types';
 import { BusyError } from './errors';
 
@@ -9,10 +9,8 @@ export type Verdict =
   | { ok: true; moves: number }
   | { ok: false; reason: 'illegal' | 'mismatch' | 'not-mate' | 'too-long' };
 
-const UCI = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
-
 function play(chess: Chess, uci: string): Move | null {
-  const m = UCI.exec(uci);
+  const m = UCI_MOVE.exec(uci);
   if (!m) return null;
   try {
     return chess.move({ from: m[1]!, to: m[2]!, promotion: m[3] });

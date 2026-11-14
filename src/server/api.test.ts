@@ -4,8 +4,10 @@ import { Chess } from 'chess.js';
 import { afterEach, expect, vi } from 'vitest';
 import { EPOCH_MS } from '../shared/constants';
 import { createApp } from './app';
-import type { Engine } from './engine';
+import { bestMove } from './engine';
 import { POOL } from './puzzles';
+
+vi.mock('./engine', () => ({ bestMove: vi.fn() }));
 
 const test = createDevvitTest();
 afterEach(() => vi.useRealTimers());
@@ -15,7 +17,7 @@ const LINE = ['b4a5', 'a6b7', 'c4d6', 'b7a8', 'a5d8'];
 const MOVES = [LINE[0]!, LINE[2]!, LINE[4]!];
 
 /** Scripted opponent: fen after each player move -> the recorded reply. */
-function stubEngine(onCall?: () => void): Engine {
+function stubEngine(onCall?: () => void) {
   const replies = new Map<string, string>();
   const c = new Chess(POOL[0]!.fen);
   for (let i = 0; i + 1 < LINE.length; i += 2) {
@@ -23,15 +25,12 @@ function stubEngine(onCall?: () => void): Engine {
     replies.set(c.fen(), LINE[i + 1]!);
     c.move(LINE[i + 1]!);
   }
-  return {
-    bestMove: async (fen) => {
+  vi.mocked(bestMove).mockImplementation(async (fen) => {
       onCall?.();
       const r = replies.get(fen);
       if (!r) throw new Error(`unscripted ${fen}`);
       return r;
-    },
-    close: () => {},
-  };
+  });
 }
 
 const post = (app: ReturnType<typeof createApp>, path: string, body?: unknown) =>
@@ -44,7 +43,8 @@ const post = (app: ReturnType<typeof createApp>, path: string, body?: unknown) =
 function setup(onCall?: () => void) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(EPOCH_MS + 5000); // today = puzzle 0 = POOL[0]
-  return createApp({ createEngine: () => stubEngine(onCall) });
+  stubEngine(onCall);
+  return createApp();
 }
 
 test('init -> try -> win, then the same win again', async () => {
@@ -105,7 +105,8 @@ test('me is present when the username lookup returns undefined', async () => {
 test('a plain engine error answers busy, not 500', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(EPOCH_MS + 5000);
-  const app = createApp({ createEngine: () => ({ bestMove: async () => { throw new Error('wasm died'); }, close: () => {} }) });
+  vi.mocked(bestMove).mockRejectedValue(new Error('wasm died'));
+  const app = createApp();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   await post(app, '/api/try');
   expect(await (await post(app, '/api/win', { moves: MOVES })).json()).toEqual({ ok: false, reason: 'busy' });

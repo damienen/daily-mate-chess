@@ -1,4 +1,4 @@
-import { engineCommands } from '../shared/uci';
+import { engineCommands } from '../shared/constants';
 import { api } from './api';
 
 /** Something that answers the player's move. Replies are a pure function of the position. */

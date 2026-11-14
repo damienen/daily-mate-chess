@@ -5,22 +5,10 @@ const log = (name: string, r?: unknown) => console.log('[telemetry]', name, r ??
 const fresh = () => `local-${Date.now().toString(36)}`;
 
 export const telemetry = {
-  getActiveJourneyId: () => journeyId,
-  setJourneyId(id: string) {
-    journeyId = id;
-  },
-  clearJourneyId() {
-    journeyId = undefined;
-  },
   async startJourney() {
     journeyId = fresh();
     log('start', journeyId);
     return { journeyId, receipt };
-  },
-  async progress(r: unknown) {
-    journeyId ??= fresh();
-    log('progress', r);
-    return { receipt };
   },
   async interaction(r: unknown) {
     journeyId ??= fresh();

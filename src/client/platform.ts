@@ -1,8 +1,8 @@
 // The only client file that imports Devvit APIs.
-import { context, exitExpandedMode, getWebViewMode, requestExpandedMode, showToast } from '@devvit/web/client';
+import { context, exitExpandedMode, requestExpandedMode, showToast } from '@devvit/web/client';
 import { telemetry } from '@devvit/analytics/client/reddit';
 
-export { context, getWebViewMode, showToast };
+export { context };
 
 // A host that refuses the call must not leave a dead tap: log it and tell the player.
 const guard = (call: () => unknown, message: string) => {

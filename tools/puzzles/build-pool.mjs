@@ -68,7 +68,7 @@ function makeEngine() {
     quit: () => sf.terminate?.(),
   };
 }
-// must equal src/shared/uci.ts engineCommands (checked by src/shared/pipeline-sync.test.ts)
+// must equal src/shared/constants.ts engineCommands (checked by src/shared/pipeline-sync.test.ts)
 const engineCommands = (fen) => ['ucinewgame', `position fen ${fen}`, `go depth ${OPPONENT_DEPTH}`];
 
 const uciMove = (c, uci) => c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });

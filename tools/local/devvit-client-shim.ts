@@ -11,5 +11,4 @@ export const requestExpandedMode = (_event: unknown, entry: string, _opts?: { ti
 export const exitExpandedMode = (_event?: unknown) => {
   location.assign('/splash.html');
 };
-export const getWebViewMode = (): 'inline' | 'expanded' => (location.pathname.endsWith('/game.html') ? 'expanded' : 'inline');
 export const showToast = (t: unknown) => console.log('[toast]', typeof t === 'string' ? t : JSON.stringify(t));

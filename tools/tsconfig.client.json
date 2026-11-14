@@ -4,13 +4,8 @@
     "outDir": "../dist/types/client",
     "tsBuildInfoFile": "../dist/types/client/tsconfig.tsbuildinfo",
     "customConditions": ["browser"],
-    "rootDir": "../src/client"
+    "rootDir": "../src"
   },
-  "include": ["../src/client/**/*"],
-  "exclude": [],
-  "references": [
-    {
-      "path": "./tsconfig.shared.json"
-    }
-  ]
+  "include": ["../src/client/**/*", "../src/shared/**/*"],
+  "exclude": []
 }
