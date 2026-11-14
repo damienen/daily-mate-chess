@@ -24,7 +24,7 @@ export function useAnnouncements(state: GameState) {
     if (plies > prev.plies && plies % 2 === 0) announce(`Opponent played ${sanWords(state.sans[plies - 1]!)}`);
     if (state.phase === prev.phase) return;
     if (state.phase === 'failed' && state.fail) announce(FAIL_TEXT[state.fail]);
-    if (state.phase === 'won' && prev.phase === 'submitting')
+    if (state.phase === 'won')
       announce(state.win && !state.practice ? `Checkmate. Solved in ${count(state.win.tries, 'try', 'tries')}.` : 'Checkmate.');
   }, [state]);
   useEffect(() => {

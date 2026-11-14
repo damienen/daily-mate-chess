@@ -80,6 +80,6 @@ test('a verified win, once', () => {
 
 test('a practice win does not claim the old result', () => {
   const win = { tries: 3, moves: 3, streak: { current: 1, best: 1 }, results };
-  play({ practice: true, win, sans: ['Qd8#'], phase: 'submitting' }, { phase: 'won' });
+  play({ practice: true, win }, { sans: ['Qd8#'], phase: 'won' }); // practice skips "submitting" in one update
   expect(announce).toHaveBeenCalledExactlyOnceWith('Checkmate.');
 });
