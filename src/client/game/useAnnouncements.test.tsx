@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import '../test/dom';
 import { act, renderHook } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { GameState } from './core';
 import { useAnnouncements } from './useAnnouncements';
@@ -63,6 +64,15 @@ test('a slow reply says the opponent is thinking, a quick one does not', async (
   play({ sans: ['Qa5+'], phase: 'thinking' }, { sans: ['Qa5+', 'Kb7'], phase: 'playing' });
   await act(() => vi.advanceTimersByTime(2000));
   expect(announce).toHaveBeenCalledExactlyOnceWith('Opponent played king to b7');
+});
+
+test('StrictMode (effects run twice on mount) still announces each event once', () => {
+  const view = renderHook((s: GameState) => useAnnouncements(s), { initialProps: base, wrapper: StrictMode });
+  view.rerender({ ...base, sans: ['Qa5+'], phase: 'thinking' });
+  view.rerender({ ...base, sans: ['Qa5+', 'Kb7'], phase: 'playing' });
+  view.rerender({ ...base, sans: ['Qa5+', 'Kb7', 'Qd8#'], phase: 'submitting' });
+  view.rerender({ ...base, sans: ['Qa5+', 'Kb7', 'Qd8#'], phase: 'won', win: { tries: 1, moves: 2, streak: { current: 1, best: 1 }, results } });
+  expect(announce.mock.calls).toEqual([['Opponent played king to b7'], ['Checkmate. Solved in 1 try.']]);
 });
 
 test('a lost try reads the banner text once', () => {

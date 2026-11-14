@@ -55,8 +55,8 @@ type State = View & { active: GridCell | null; selection: Selection | null; drag
 const selectionOf = (s: State) => (s.interactive && s.selection?.fen === s.fen ? s.selection : null);
 const dragOf = (s: State) => (s.interactive && s.drag?.fen === s.fen ? s.drag : null);
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const EASE = 'cubic-bezier(.2,.7,.3,1)';
+export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const EASE = 'cubic-bezier(.2,.7,.3,1)';
 
 const defined = definePrimitive({
   name: 'chessboard',
@@ -76,7 +76,7 @@ const defined = definePrimitive({
     const { store, options } = context;
     const grid = createGridFocus(context, { key: 'active', rows: () => 8, cols: () => 8 });
 
-    const select = (square: string) =>
+    const selectSquare = (square: string) =>
       store.set({ selection: { fen: store.get().fen, square, targets: options().legalTargets(square) } });
     const clear = () => store.set({ selection: null });
 
@@ -88,7 +88,7 @@ const defined = definePrimitive({
         clear();
         options().onMove(sel.square, square);
       } else if (isOwn(s, square) && square !== sel?.square) {
-        select(square);
+        selectSquare(square);
       } else {
         if (sel && !isOwn(s, square)) options().onIllegalTap?.(square);
         clear();
@@ -101,6 +101,7 @@ const defined = definePrimitive({
     let drop: Move | null = null;
     let stop: (() => void) | undefined;
     let dragged: HTMLElement | undefined;
+    let dragFen: string | null = null; // the position the piece in hand was picked up in
     context.onDestroy(() => stop?.());
 
     const shift = (el: HTMLElement) =>
@@ -109,6 +110,7 @@ const defined = definePrimitive({
     function endDrag(snapBack: boolean, write = true) {
       stop?.();
       stop = undefined;
+      dragFen = null;
       const el = dragged;
       dragged = undefined;
       if (write && store.get().drag) store.set({ drag: null });
@@ -124,8 +126,7 @@ const defined = definePrimitive({
     }
 
     context.onOptions((o) => {
-      const s = store.get();
-      if (!stop || (o.fen === s.fen && o.interactive)) return;
+      if (!stop || (o.fen === dragFen && o.interactive)) return;
       endDrag(false, false); // this runs while the adapter renders: the stale drag is ignored, and cleared after
       queueMicrotask(() => store.set({ drag: null }));
     });
@@ -141,7 +142,7 @@ const defined = definePrimitive({
       select(square: string) {
         const s = store.get();
         if (!s.interactive || !isOwn(s, square)) return false;
-        select(square);
+        selectSquare(square);
         return true;
       },
       move(from: string, to: string) {
@@ -167,14 +168,15 @@ const defined = definePrimitive({
         grid.keydown(event);
       },
       pointerdown(event: PointerEvent, cell: CellProps, el: HTMLElement) {
-        // The browser focuses the cell itself on press. grid.focus() here would run before mousedown, so Chrome
-        // would treat it as a script focus and draw the keyboard focus ring on every tap; only the tab stop moves.
+        // Chrome quirk: grid.focus() here runs before mousedown, so Chrome counts it as a script focus and draws
+        // the keyboard focus ring on every tap. The browser focuses the cell itself; we only move the tab stop,
+        // by writing createGridFocus's state key (not a documented API; Board.drag.test.tsx pins it).
         if (event.isPrimary) store.set({ active: { row: cell.row, col: cell.col } });
         const s = store.get();
         const square = cell.value;
         if (!s.interactive || stop || !event.isPrimary || event.button !== 0 || !isOwn(s, square)) return;
         const wasSelected = selectionOf(s)?.square === square;
-        if (!wasSelected) select(square);
+        if (!wasSelected) selectSquare(square);
         const root = context.element('root')!;
         const box = el.getBoundingClientRect();
         const cx = box.left + box.width / 2;
@@ -186,6 +188,7 @@ const defined = definePrimitive({
           return squareFromPoint(e.clientX, e.clientY, area, s.orientation);
         };
         const fen = s.fen;
+        dragFen = fen;
         store.set({ drag: { fen, from: square, over: null, lifted: false } });
         stop = bindDrag(el, event, {
           threshold: DRAG_THRESHOLD,
@@ -229,6 +232,7 @@ const defined = definePrimitive({
       role: 'grid',
       keys: { none: 'Focus stays on a cell, whose keydown handles them.' },
       attrs: (state) => ({
+        'aria-multiselectable': 'false',
         'data-interactive': state.interactive ? '' : undefined,
         'data-dragging': dragOf(state)?.lifted ? '' : undefined,
       }),

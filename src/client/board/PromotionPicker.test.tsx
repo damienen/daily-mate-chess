@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '../test/dom';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { expect, test, vi } from 'vitest';
@@ -66,6 +66,20 @@ test('Escape cancels and focus returns to the board', async () => {
   expect(onPick).not.toHaveBeenCalled();
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole('gridcell'));
+});
+
+test('a press outside the dialog does not cancel', async () => {
+  const { user, onCancel, onPick } = await openPicker();
+  const wash = document.querySelector('[data-slot="dialog-backdrop"]')!;
+  await user.pointer({ keys: '[MouseLeft]', target: wash });
+  fireEvent.pointerDown(document.body);
+  fireEvent.mouseDown(document.body);
+  fireEvent.pointerUp(document.body);
+  fireEvent.click(document.body);
+  await tick();
+  expect(onCancel).not.toHaveBeenCalled();
+  expect(onPick).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog', { name: 'Promote to' })).toBeTruthy();
 });
 
 test('Cancel cancels', async () => {

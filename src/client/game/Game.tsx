@@ -10,8 +10,9 @@ import type { GameState } from './core';
 import { FAIL_TEXT, useAnnouncements } from './useAnnouncements';
 import { useGame } from './useGame';
 
-
 const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
+
+const tabStop = (box: HTMLElement | null) => box?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]');
 
 /** Page frame shared by the game and its loading state: header on top, board, then the panel. */
 export function Frame({ n, side, par, counter, board, panel }: {
@@ -102,7 +103,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
 
   // After "Play again for fun" the card is gone: put focus on the board's tab stop.
   useEffect(() => {
-    if (state.practice) boardBox.current?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')?.focus();
+    if (state.practice) tabStop(boardBox.current)?.focus();
   }, [state.practice]);
 
   const won = state.phase === 'won';
@@ -128,7 +129,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
         open={state.promotion !== null}
         onPick={game.promote}
         onCancel={() => game.promote(null)}
-        returnFocus={() => boardBox.current?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')}
+        returnFocus={() => tabStop(boardBox.current)}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseFenBoard } from '../../shared/fen';
-import { cellOf, DRAG_THRESHOLD, isDrag, pieceCode, pieceName, squareAt, squareFromPoint } from './squares';
+import { cellOf, pieceCode, pieceName, squareAt, squareFromPoint } from './squares';
 
 describe('board squares', () => {
   it('maps screen cells to squares for white', () => {
@@ -50,14 +50,6 @@ describe('board squares', () => {
     expect(squareFromPoint(330, 100, rect, 'w')).toBeNull();
     expect(squareFromPoint(100, 19.9, rect, 'b')).toBeNull();
     expect(squareFromPoint(100, 340, rect, 'b')).toBeNull();
-  });
-
-  it('starts a drag only past the threshold', () => {
-    expect(isDrag(0, 0)).toBe(false);
-    expect(isDrag(DRAG_THRESHOLD, 0)).toBe(false);
-    expect(isDrag(3, 5)).toBe(false); // 5.83 px
-    expect(isDrag(0, -DRAG_THRESHOLD - 0.1)).toBe(true);
-    expect(isDrag(5, 5)).toBe(true); // 7.07 px
   });
 
   it('names pieces', () => {

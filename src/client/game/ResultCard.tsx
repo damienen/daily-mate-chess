@@ -93,6 +93,7 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
   const given = win && win.results.players > 0 ? win.results : null;
   const [fetched, setFetched] = useState<ResultsResponse | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -105,7 +106,7 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
     return () => {
       live = false;
     };
-  }, [given]);
+  }, [given, attempt]);
 
   useEffect(() => heading.current?.focus(), []);
 
@@ -147,8 +148,10 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
             Couldn't load the leaderboard.{' '}
             <Button
               className="underline underline-offset-4"
-              pendingAnnouncement="Loading the leaderboard"
-              onClick={() => api.results().then(setFetched, () => {})}
+              onClick={() => {
+                setFailed(false);
+                setAttempt((a) => a + 1);
+              }}
             >
               Retry
             </Button>

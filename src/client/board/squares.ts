@@ -29,9 +29,8 @@ export function squareFromPoint(
   return squareAt(row * 8 + col, orientation);
 }
 
-/** A press becomes a drag once the pointer has moved more than this many CSS pixels; less is a tap. */
+/** bindDrag's threshold: a press becomes a drag once the pointer has moved this many CSS pixels along either axis. */
 export const DRAG_THRESHOLD = 6;
-export const isDrag = (dx: number, dy: number) => Math.hypot(dx, dy) > DRAG_THRESHOLD;
 
 /** 'N' -> 'wN', 'q' -> 'bQ': the piece's SVG name. */
 export function pieceCode(fenChar: string): string {

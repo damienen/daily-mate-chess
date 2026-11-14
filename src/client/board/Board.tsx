@@ -3,7 +3,7 @@ import { createParts, usePart, usePrimitive } from '@ui-sdk/react/primitive';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { parseFenBoard } from '../../shared/fen';
 import type { Side } from '../../shared/types';
-import { chessboard } from './chessboard';
+import { chessboard, EASE, reducedMotion } from './chessboard';
 import { Coords, Piece } from './Piece';
 import { cellOf, pieceCode, squareAt } from './squares';
 
@@ -28,7 +28,6 @@ type Props = {
 
 const { Row, Cell } = createParts(chessboard, { row: 'div', cell: 'div' });
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ROWS = [0, 1, 2, 3, 4, 5, 6, 7];
 
 // Controlled board: the caller owns the position and the rules; behaviour lives in `chessboard.ts`.
@@ -70,7 +69,7 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
     const a = cellOf(from, orientation);
     const b = cellOf(to, orientation);
     const start = `translate(${(a.col - b.col) * 100}%, ${(a.row - b.row) * 100}%)`;
-    el.animate([{ transform: start, zIndex: 2 }, { transform: 'none', zIndex: 2 }], { duration: 150, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    el.animate([{ transform: start, zIndex: 2 }, { transform: 'none', zIndex: 2 }], { duration: 150, easing: EASE });
   }, [fen, from, to, orientation, handle]);
   // A drop counts only for the commit it caused; a promotion drop then slides from the origin like a tap move.
   useLayoutEffect(() => {

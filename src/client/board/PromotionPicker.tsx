@@ -21,7 +21,8 @@ export function PromotionPicker({ side, open, onPick, onCancel, returnFocus }: {
   returnFocus: () => HTMLElement | null | undefined;
 }) {
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
+    // A stray tap outside must not throw the move away: only Escape and Cancel cancel.
+    <Dialog open={open} closeOnOutsidePress={false} onOpenChange={(next) => !next && onCancel()}>
       <DialogBackdrop className="promo-backdrop" />
       <DialogContent className="promo" initialFocus="[data-promo='q']" finalFocus={returnFocus}>
         <DialogTitle className="promo-title">Promote to</DialogTitle>
