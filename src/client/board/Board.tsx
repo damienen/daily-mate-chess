@@ -121,7 +121,11 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
       shift: '',
     };
     if (square !== selected) setSel({ fen, square });
-    ref.current!.setPointerCapture(e.pointerId);
+    try {
+      ref.current!.setPointerCapture(e.pointerId);
+    } catch {
+      // Capture can be refused (pointer already released); the drag still works while over the board.
+    }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
