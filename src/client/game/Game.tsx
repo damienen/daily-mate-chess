@@ -1,0 +1,186 @@
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import type { InitResponse, Side } from '../../shared/types';
+import { Board } from '../board/Board';
+import { PromotionPicker } from '../board/PromotionPicker';
+import type { Opponent } from '../engine';
+import { track } from '../platform';
+import { ResultCard } from './ResultCard';
+import { useGame, type FailKind, type GameState } from './useGame';
+
+const FAIL_TEXT: Record<FailKind, string> = {
+  mated: 'You were checkmated.',
+  stalemate: "Stalemate — that's a draw.",
+  repetition: 'Draw by repetition.',
+  fifty: 'Draw by the fifty-move rule.',
+  material: 'Draw — not enough material to mate.',
+  unconfirmed:
+    "We couldn't confirm that win — your device's opponent played differently from ours. Try again; the opponent now replies from our server.",
+};
+
+const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
+
+/** Page frame shared by the game and its loading state: header on top, board, then the panel. */
+export function Frame({ n, side, par, counter, board, panel }: {
+  n: number | null;
+  side: Side | null;
+  par: number | null;
+  counter: ReactNode;
+  board: ReactNode;
+  panel: ReactNode;
+}) {
+  return (
+    <main className="mx-auto flex h-dvh max-w-[1040px] flex-col gap-3 overflow-hidden px-3 pt-3 pb-3 min-[900px]:px-8 min-[900px]:pt-6">
+      <header className="border-b-2 border-ink pb-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="text-[13px] font-semibold tracking-[0.18em] uppercase">Daily Chess</h1>
+          {n !== null && <span className="font-mono text-[13px] text-ink-2">No. {n + 1}</span>}
+        </div>
+        <div className="mt-0.5 flex items-baseline justify-between gap-3">
+          <p className="text-[17px] leading-tight font-medium min-[900px]:text-[22px]">
+            {side && par !== null ? (
+              <>
+                {sideName(side)} to move · <span className="text-accent-text">Par: mate in {par}</span>
+              </>
+            ) : (
+              ' '
+            )}
+          </p>
+          <p className="text-[17px] leading-tight font-semibold tabular-nums whitespace-nowrap min-[900px]:text-[22px]">{counter}</p>
+        </div>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 min-[900px]:flex-row min-[900px]:items-start min-[900px]:gap-8">
+        {/* Squares stay >= 40px on a 360px phone; the height cap leaves room for the panel below. */}
+        <div className="relative mx-auto w-[min(100%,calc(100dvh-236px))] shrink-0 p-1 min-[900px]:mx-0 min-[900px]:w-[min(560px,calc(100dvh-140px))]">
+          {board}
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 min-[900px]:pt-1">{panel}</div>
+      </div>
+    </main>
+  );
+}
+
+function MoveList({ state, startFen, side }: { state: GameState; startFen: string; side: Side }) {
+  if (!state.sans.length && state.phase === 'playing')
+    return <p className="text-[15px] text-ink-2">Tap a piece, then a square. Checkmate to win.</p>;
+  const first = Number(startFen.split(' ')[5]) || 1;
+  // One group per move number ("27. Qa5+ Kb7"), kept on one line; groups wrap.
+  const groups: { label: string; sans: string[] }[] = [];
+  state.sans.forEach((san, i) => {
+    const ply = i + (side === 'b' ? 1 : 0);
+    const num = first + Math.floor(ply / 2);
+    if (ply % 2 === 0 || i === 0) groups.push({ label: ply % 2 ? `${num}…` : `${num}.`, sans: [] });
+    groups[groups.length - 1]!.sans.push(san);
+  });
+  return (
+    // column-reverse keeps the newest moves in view when the list outgrows its box
+    <div className="flex h-full flex-col-reverse overflow-y-auto">
+      <p className="mb-auto font-mono text-[15px] leading-relaxed min-[900px]:text-[17px]" aria-label="Moves">
+        {groups.map((g) => (
+          <span key={g.label} className="mr-3 inline-block whitespace-nowrap">
+            <span className="mr-1 text-ink-2">{g.label}</span>
+            {g.sans.join(' ')}{' '}
+          </span>
+        ))}
+        {state.phase === 'thinking' && (
+          <span className="animate-pulse text-ink-2" role="status" aria-label="Opponent is thinking">
+            ···
+          </span>
+        )}
+      </p>
+    </div>
+  );
+}
+
+const btn = 'min-h-11 rounded-sm px-4 font-mono text-[14px] font-medium';
+const primary = `${btn} bg-accent text-on-accent active:opacity-85`;
+const secondary = `${btn} border border-ink active:bg-paper-2 disabled:border-ink-2/40 disabled:text-ink-2/60`;
+
+export function Game({ init, opponent }: { init: InitResponse; opponent: Opponent }) {
+  const { state, game, targets } = useGame(init, opponent);
+  const [shake, setShake] = useState(0);
+
+  useEffect(() => track.ready(), []);
+
+  // The board only reports legal moves; a tap elsewhere while a piece is selected is an illegal try.
+  const onBoardClick = (e: MouseEvent<HTMLDivElement>) => {
+    const sq = (e.target as HTMLElement).closest('[data-sq]');
+    if (!sq || !e.currentTarget.querySelector('.sq.selected')) return;
+    if (!sq.classList.contains('target') && !sq.classList.contains('own')) setShake((s) => s + 1);
+  };
+
+  const won = state.phase === 'won';
+  const counter = state.practice ? 'Practice' : won ? '' : `Try ${state.started ? state.tries : state.tries + 1}`;
+
+  const board = (
+    <div onClick={onBoardClick}>
+      <Board
+        fen={state.fen}
+        orientation={init.side}
+        interactive={state.phase === 'playing' && !state.promotion}
+        legalTargets={targets}
+        onMove={game.move}
+        lastMove={state.lastMove}
+        checkSquare={state.check}
+        shake={shake}
+      />
+      {state.promotion && (
+        <div className="absolute inset-0 grid place-items-center bg-paper/60">
+          <PromotionPicker side={init.side} onPick={game.promote} onCancel={() => game.promote(null)} />
+        </div>
+      )}
+    </div>
+  );
+
+  let panel: ReactNode;
+  if (won) {
+    panel = <ResultCard init={init} win={state.win} onPlayAgain={game.playAgain} />;
+  } else {
+    let notice: ReactNode = null;
+    if (state.phase === 'failed' && state.fail)
+      notice = (
+        <div className="flex flex-col items-start gap-3 border-2 border-ink bg-paper-2 p-3" role="status">
+          <p className="text-[16px] leading-snug font-medium">{FAIL_TEXT[state.fail]}</p>
+          <button type="button" className={primary} onClick={game.restart}>
+            Try again
+          </button>
+        </div>
+      );
+    else if (state.phase === 'error')
+      notice = (
+        <div className="flex flex-col items-start gap-3 border-2 border-accent p-3" role="alert">
+          <p className="text-[16px] leading-snug font-medium">{state.error}</p>
+          <button type="button" className={primary} onClick={game.retry}>
+            Retry
+          </button>
+        </div>
+      );
+    else if (state.phase === 'submitting')
+      notice = (
+        <p className="animate-pulse font-mono text-[14px] text-ink-2" role="status">
+          Checking your mate…
+        </p>
+      );
+    panel = (
+      <>
+        <div className="min-h-[64px] flex-1 overflow-y-auto min-[900px]:max-h-[260px] min-[900px]:flex-none">
+          {notice ?? <MoveList state={state} startFen={init.fen} side={init.side} />}
+        </div>
+        {state.phase !== 'failed' && (
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className={secondary}
+              onClick={game.restart}
+              disabled={!state.started || state.phase === 'submitting'}
+            >
+              Restart
+            </button>
+            {state.phase === 'error' && <span className="text-[13px] text-ink-2">Restart ends this try.</span>}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  return <Frame n={init.n} side={init.side} par={init.par} counter={counter} board={board} panel={panel} />;
+}
