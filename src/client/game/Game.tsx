@@ -51,7 +51,7 @@ export function Frame({ n, side, par, counter, board, panel }: {
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-4 min-[900px]:flex-row min-[900px]:items-start min-[900px]:gap-8">
         {/* Squares stay >= 40px on a 360px phone; the height cap leaves room for the panel below. */}
-        <div className="relative mx-auto w-[min(100%,calc(100dvh-236px))] shrink-0 p-1 min-[900px]:mx-0 min-[900px]:w-[min(560px,calc(100dvh-140px))]">
+        <div className="relative mx-auto w-[min(100%,calc(100dvh-236px))] [anchor-name:--board] shrink-0 p-1 min-[900px]:mx-0 min-[900px]:w-[min(560px,calc(100dvh-140px))]">
           {board}
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3 min-[900px]:pt-1">{panel}</div>
@@ -131,11 +131,13 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
         shake={shake}
         onIllegalTap={() => setShake((s) => s + 1)}
       />
-      {state.promotion && (
-        <div className="absolute inset-0 grid place-items-center bg-paper/60">
-          <PromotionPicker side={init.side} onPick={game.promote} onCancel={() => game.promote(null)} />
-        </div>
-      )}
+      <PromotionPicker
+        side={init.side}
+        open={state.promotion !== null}
+        onPick={game.promote}
+        onCancel={() => game.promote(null)}
+        returnFocus={() => boardBox.current?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')}
+      />
     </div>
   );
 
