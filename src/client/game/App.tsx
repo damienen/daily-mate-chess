@@ -4,7 +4,8 @@ import { StaticBoard } from '../board/StaticBoard';
 import type { Opponent } from '../engine';
 import { context } from '../platform';
 import { readPost } from '../post';
-import { Frame, Game, primary } from './Game';
+import { primary } from './format';
+import { Frame, Game } from './Game';
 
 const post = readPost(context.postData);
 

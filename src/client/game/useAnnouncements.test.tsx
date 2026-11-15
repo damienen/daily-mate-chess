@@ -24,7 +24,7 @@ const base: GameState = {
   win: null,
   practice: false,
 };
-const results = { players: 1, solved: 1, firstTryPct: 0, medianTries: 3, top: [], me: null };
+const results = { players: 1, solved: 1, firstTryPct: 0, dist: [0, 0, 1, 0, 0, 0], top: [], me: null };
 
 beforeEach(() => {
   announce.mockClear();

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { msUntilNext } from '../../shared/daily';
 import type { InitResponse, LeaderRow, ResultsResponse } from '../../shared/types';
 import { api } from '../api';
-import { closeGame } from '../platform';
+import { closeGame, goToPost, subreddit } from '../platform';
 import type { Win } from './core';
-import { clock, community, count } from './format';
+import { clock, count, primary, secondary } from './format';
 
 type Props = {
   init: InitResponse;
@@ -14,8 +14,40 @@ type Props = {
   onPlayAgain: () => void;
 };
 
+const link = 'underline underline-offset-4';
+
+/** "A new puzzle is up", with a way to it once the day's post exists (it is created a few minutes into the day). */
+function NewPuzzle({ n }: { n: number }) {
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    if (id) return;
+    let live = true;
+    const look = () =>
+      api.init().then(
+        (r) => live && r.today > n && r.todayPostId && setId(r.todayPostId),
+        () => {},
+      );
+    void look();
+    const timer = setInterval(look, 60_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [n, id]);
+  return (
+    <p className="font-mono text-[14px]">
+      A new puzzle is up.{' '}
+      {id && (
+        <Button className={link} onClick={() => goToPost(id)}>
+          Play it
+        </Button>
+      )}
+    </p>
+  );
+}
+
 /** "Next puzzle in hh:mm:ss", ticking once a second until the turn of the day. */
-function Countdown() {
+function Countdown({ n }: { n: number }) {
   const [end] = useState(() => Date.now() + msUntilNext(Date.now()));
   const [left, setLeft] = useState(() => end - Date.now());
   useEffect(() => {
@@ -26,11 +58,39 @@ function Countdown() {
     }, 1000);
     return () => clearInterval(id);
   }, [end]);
-  if (left <= 0) return <p className="font-mono text-[14px]">A new puzzle is up.</p>;
+  if (left <= 0) return <NewPuzzle n={n} />;
   return (
     <p className="font-mono text-[14px] text-ink-2">
       Next puzzle in <span className="text-ink tabular-nums">{clock(left)}</span>
     </p>
+  );
+}
+
+/** How many tries everyone needed, one bar per count; the player's own bar is the accent one. */
+function Histogram({ results, tries }: { results: ResultsResponse; tries: number }) {
+  const max = Math.max(1, ...results.dist);
+  const mine = Math.min(tries, 6) - 1;
+  return (
+    <div>
+      <h3 className="lb-title">
+        Tries it took
+        {results.firstTryPct !== null && <span className="hist-note"> · {results.firstTryPct}% first try</span>}
+      </h3>
+      <ol className="hist">
+        {results.dist.map((players, i) => (
+          <li
+            key={i}
+            className={i === mine ? 'hist-col hist-mine' : 'hist-col'}
+            aria-label={`${i === 5 ? '6 or more tries' : count(i + 1, 'try', 'tries')}: ${count(players, 'player', 'players')}`}
+          >
+            <span className="hist-bar" style={{ height: `${(100 * players) / max}%`, animationDelay: `${i * 40}ms` }} />
+            <span className="hist-n" aria-hidden="true">
+              {i === 5 ? '6+' : i + 1}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -88,6 +148,8 @@ function Leaderboard({ results, archive }: { results: ResultsResponse; archive: 
   );
 }
 
+type Sending = 'idle' | 'busy' | 'failed';
+
 export function ResultCard({ init, win, onPlayAgain }: Props) {
   // A logged-out win carries no server results, and a reload of a solved puzzle carries none at all.
   const given = win && win.results.players > 0 ? win.results : null;
@@ -95,6 +157,19 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+
+  // Posting a comment and joining are the player's own separate choices; neither is needed to keep playing.
+  const [commented, setCommented] = useState(init.player.commented);
+  const [posting, setPosting] = useState<Sending>('idle');
+  const [joined, setJoined] = useState(init.subscribed);
+  const [joining, setJoining] = useState<Sending>('idle');
+  const send = (call: () => Promise<{ ok: boolean }>, state: (s: Sending) => void, done: () => void) => {
+    state('busy');
+    call().then(
+      (r) => (r.ok ? (done(), state('idle')) : state('failed')),
+      () => state('failed'),
+    );
+  };
 
   useEffect(() => {
     if (given) return;
@@ -115,14 +190,19 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
   const moves = win?.moves ?? init.player.moves;
   const streak = win?.streak ?? init.streak;
   const archive = init.n < init.today;
-  const stats = results && community(results);
 
   return (
-    <section className="result flex min-h-0 flex-1 flex-col gap-3" aria-labelledby="result-title">
+    // A fresh win waits a beat so the mate is seen on the board first.
+    <section className={`result flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto ${win ? 'result-fresh' : ''}`} aria-labelledby="result-title">
       <div className="flex flex-col gap-1">
         <h2 id="result-title" ref={heading} tabIndex={-1} className="text-[21px] leading-tight font-semibold outline-none min-[900px]:text-[26px]">
           {moves !== null ? `Mate in ${count(moves, 'move', 'moves')}` : 'Solved'} · {count(tries, 'try', 'tries')}
         </h2>
+        {moves !== null && (
+          <p className="text-[15px] leading-snug text-ink-2">
+            {moves > init.par ? `The fastest mate takes ${count(init.par, 'move', 'moves')}.` : "That's the fastest mate there is."}
+          </p>
+        )}
         {!init.loggedIn ? (
           <p className="text-[15px] leading-snug text-ink-2">Log in to save your streak and join the leaderboard.</p>
         ) : (
@@ -133,12 +213,9 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
             </p>
           )
         )}
-        {stats && (
-          <p className="text-[15px] leading-snug text-ink-2">
-            {archive ? 'All players' : 'Today'}: {stats}
-          </p>
-        )}
       </div>
+
+      {results && results.solved > 0 && <Histogram results={results} tries={tries} />}
 
       <div className="border-t border-ink pt-2">
         {results ? (
@@ -147,7 +224,7 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
           <p className="text-[15px] text-ink-2" role="alert">
             Couldn't load the leaderboard.{' '}
             <Button
-              className="underline underline-offset-4"
+              className={link}
               onClick={() => {
                 setFailed(false);
                 setAttempt((a) => a + 1);
@@ -163,21 +240,41 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
 
       <div className="flex flex-col gap-2 border-t border-ink pt-2">
         {archive ? (
-          <p className="text-[15px] leading-snug text-ink-2">This is an archive puzzle. Streaks only count on the puzzle's own day.</p>
+          <p className="text-[15px] leading-snug text-ink-2">
+            This is an archive puzzle. Streaks only count on the puzzle's own day.{' '}
+            {init.todayPostId && (
+              <Button className={`${link} text-ink`} onClick={() => goToPost(init.todayPostId!)}>
+                Play today's puzzle
+              </Button>
+            )}
+          </p>
         ) : (
-          <Countdown />
+          <Countdown n={init.n} />
         )}
-        <div className="flex flex-wrap items-center gap-x-4">
-          <Button
-            className="min-h-11 rounded-sm bg-accent px-4 font-mono text-[15px] font-medium text-on-accent active:opacity-85"
-            onClick={(e) => closeGame(e.nativeEvent)}
-          >
-            Discuss the line
-          </Button>
-          <Button className="min-h-11 font-mono text-[13px] text-ink-2 underline underline-offset-4" onClick={onPlayAgain}>
-            Play again for fun
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {init.loggedIn && !commented ? (
+            <Button className={primary} disabled={posting === 'busy'} onClick={() => send(api.comment, setPosting, () => setCommented(true))}>
+              {posting === 'busy' ? 'Posting…' : 'Comment my result'}
+            </Button>
+          ) : (
+            <Button className={primary} onClick={(e) => closeGame(e.nativeEvent)}>
+              {commented ? 'See the comments' : 'Discuss the line'}
+            </Button>
+          )}
+          {init.loggedIn && !joined && subreddit && (
+            <Button className={secondary} disabled={joining === 'busy'} onClick={() => send(api.subscribe, setJoining, () => setJoined(true))}>
+              Join r/{subreddit}
+            </Button>
+          )}
+          <Button className={`min-h-11 font-mono text-[13px] text-ink-2 ${link}`} onClick={onPlayAgain}>
+            Play again
           </Button>
         </div>
+        {(posting === 'failed' || joining === 'failed') && (
+          <p className="text-[14px] text-ink-2" role="alert">
+            {posting === 'failed' ? "Couldn't post your comment." : "Couldn't join."} Try again.
+          </p>
+        )}
       </div>
     </section>
   );

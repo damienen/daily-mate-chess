@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import type { ResultsResponse } from '../../shared/types';
-import { clock, community, count, puzzleLabel, sanWords, splashStats } from './format';
+import { clock, count, puzzleLabel, sanWords, splashStats } from './format';
 
 const results = (r: Partial<ResultsResponse>): ResultsResponse => ({
-  players: 0, solved: 0, firstTryPct: null, medianTries: null, top: [], me: null, ...r,
+  players: 0, solved: 0, firstTryPct: null, dist: [0, 0, 0, 0, 0, 0], top: [], me: null, ...r,
 });
 
 test('count: thousands separators and plurals', () => {
@@ -18,15 +18,6 @@ test('clock: hh:mm:ss, never negative', () => {
   expect(clock(999)).toBe('00:00:01'); // rounds up, so 00:00:00 only at the turn
   expect(clock((7 * 3600 + 12 * 60 + 33) * 1000)).toBe('07:12:33');
   expect(clock(86400000)).toBe('24:00:00');
-});
-
-test('community line omits what is unknown', () => {
-  expect(community(results({}))).toBeNull();
-  expect(community(results({ players: 3, firstTryPct: 38, medianTries: 4 }))).toBe('38% first try · median 4 tries');
-  expect(community(results({ players: 3, firstTryPct: 0, medianTries: null }))).toBe('0% first try');
-  expect(community(results({ players: 3, firstTryPct: null, medianTries: 1 }))).toBe('median 1 try');
-  expect(community(results({ players: 3, firstTryPct: 10, medianTries: 6 }))).toBe('10% first try · median 6+ tries');
-  expect(community(results({ players: 0, firstTryPct: 50, medianTries: 2 }))).toBeNull();
 });
 
 test('splash stats', () => {

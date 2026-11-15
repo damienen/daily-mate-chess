@@ -35,13 +35,17 @@ export type GameDeps = {
   serverOpponent: () => Opponent;
   /** Waits between automatic busy retries; injectable so tests do not wait. */
   delay?: (ms: number) => Promise<void>;
+  /** Shortest wait before the opponent's move shows; tests pass 0. */
+  replyMinMs?: number;
   track?: { start(): void; interaction(action: string): void; end(r: { win: boolean; score: number }): void };
 };
 
 export type Game = ReturnType<typeof createGame>;
 
 const BUSY_BACKOFF_MS = [500, 1500, 3000];
-const EMPTY_RESULTS: ResultsResponse = { players: 0, solved: 0, firstTryPct: null, medianTries: null, top: [], me: null };
+// A cached reply would land in the same instant as the player's move; give the eye time to follow both.
+const REPLY_MIN_MS = 350;
+const EMPTY_RESULTS: ResultsResponse = { players: 0, solved: 0, firstTryPct: null, dist: [0, 0, 0, 0, 0, 0], top: [], me: null };
 
 /** Legal destination squares for the piece on `from`. */
 export function legalTargets(fen: string, from: string): string[] {
@@ -132,8 +136,9 @@ export function createGame(deps: GameDeps) {
     const id = tryId;
     set({ phase: 'thinking', error: null });
     const o = ensureOpponent();
-    o.reply(chess.fen(), state.moves).then(
-      (uci) => {
+    const pace = deps.replyMinMs ?? REPLY_MIN_MS;
+    Promise.all([o.reply(chess.fen(), state.moves), pace ? new Promise((r) => setTimeout(r, pace)) : null]).then(
+      ([uci]) => {
         if (id !== tryId) return;
         let san: string;
         try {

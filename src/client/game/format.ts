@@ -11,16 +11,6 @@ export function clock(ms: number): string {
   return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((v) => String(v).padStart(2, '0')).join(':');
 }
 
-/** "38% first try · median 4 tries"; parts that are unknown are left out, null when nobody has played. */
-export function community(r: ResultsResponse): string | null {
-  if (r.players === 0) return null;
-  const parts: string[] = [];
-  if (r.firstTryPct !== null) parts.push(`${Math.round(r.firstTryPct)}% first try`);
-  // The server's last bucket is "6 or more".
-  if (r.medianTries !== null) parts.push(r.medianTries >= 6 ? 'median 6+ tries' : `median ${count(r.medianTries, 'try', 'tries')}`);
-  return parts.length ? parts.join(' · ') : null;
-}
-
 /** The splash's one stats line. */
 export function splashStats(r: ResultsResponse): [played: string, pct?: string] {
   if (r.players === 0) return ['Be the first to solve it.'];
@@ -46,3 +36,8 @@ export function sanWords(san: string): string {
   const promo = m[4] ? `, promotes to ${PIECE[m[4]]}` : '';
   return `${PIECE[m[1] ?? ''] ?? 'pawn'} ${m[2] ? 'takes' : 'to'} ${m[3]}${promo}${tail(m[5])}`;
 }
+
+// Button looks shared by the game screen.
+const btn = 'min-h-11 rounded-sm px-4 font-mono text-[14px] font-medium';
+export const primary = `${btn} bg-accent text-on-accent active:opacity-85 disabled:opacity-60`;
+export const secondary = `${btn} border border-ink active:bg-paper-2 disabled:border-ink-2/40 disabled:text-ink-2/60`;

@@ -12,7 +12,7 @@ import bN from './pieces/bN.svg';
 import bP from './pieces/bP.svg';
 
 // Each SVG is under Vite's 4 KB inline limit, so these are data URLs: no requests, crisp at any size.
-const SRC: Record<string, string> = { wK, wQ, wR, wB, wN, wP, bK, bQ, bR, bB, bN, bP };
+export const SRC: Record<string, string> = { wK, wQ, wR, wB, wN, wP, bK, bQ, bR, bB, bN, bP };
 
 /** A cburnett piece, by code like 'wN'. Decorative: the square's label names it. */
 export function Piece({ code }: { code: string }) {

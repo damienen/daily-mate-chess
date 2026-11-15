@@ -39,7 +39,10 @@
   },
   "permissions": {
     "redis": true,
-    "reddit": true,
+    "reddit": {
+      "enable": true,
+      "asUser": ["SUBMIT_COMMENT", "SUBSCRIBE_TO_SUBREDDIT"]
+    },
     "journeys": true
   },
   "scheduler": {

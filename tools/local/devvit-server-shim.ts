@@ -67,6 +67,12 @@ const ops = {
     return 1;
   },
   hGetAll: (k: string) => Object.fromEntries(hashes.get(k) ?? []),
+  hDel(k: string, fields: string[]) {
+    const h = hash(k);
+    const n = fields.filter((f) => h.delete(f)).length;
+    bump(k);
+    return n;
+  },
   hIncrBy(k: string, f: string, n: number) {
     const h = hash(k);
     const v = Number(h.get(f) ?? 0) + n;
@@ -170,7 +176,13 @@ export const reddit = {
   },
   async submitComment(o: { text: string }) {
     console.log('[local] submitComment', o.text);
-    return { distinguish: async (_sticky?: boolean) => {} };
+    return { authorName: 'local_player', distinguish: async (_sticky?: boolean) => {}, edit: async (_o: { text: string }) => {} };
+  },
+  async subscribeToCurrentSubreddit() {
+    console.log('[local] subscribeToCurrentSubreddit');
+  },
+  async setUserFlair(o: { username: string; text: string }) {
+    console.log('[local] setUserFlair', o.username, o.text);
   },
 };
 

@@ -1,7 +1,7 @@
 import { createDevvitTest } from '@devvit/test/server/vitest';
 import { redis } from '@devvit/web/server';
 import { expect } from 'vitest';
-import { getPlayer, getResults, getStreak, recordTry, recordWin } from './store';
+import { claimComment, getLine, getPlayer, getResults, getStreak, postIdFor, recordTry, recordWin, unclaimComment } from './store';
 
 const test = createDevvitTest();
 const win = (o: { n?: number; today?: number; userId: string; moves: number; nowMs?: number }) =>
@@ -12,7 +12,7 @@ test('tries increment and stop once solved', async () => {
   expect(await recordTry(5, 'a')).toBe(2);
   await win({ userId: 'a', moves: 3 });
   expect(await recordTry(5, 'a')).toBe(2);
-  expect(await getPlayer(5, 'a')).toEqual({ tries: 2, solved: true, moves: 3 });
+  expect(await getPlayer(5, 'a')).toEqual({ tries: 2, solved: true, moves: 3, commented: false });
 });
 
 test('recordWin twice counts once', async () => {
@@ -54,8 +54,8 @@ test('streak grows on consecutive on-day wins, not on archive wins', async () =>
   expect(await getStreak('b', 5)).toEqual({ current: 0, best: 0 });
 });
 
-test('firstTryPct and medianTries', async () => {
-  expect(await getResults(5, null)).toMatchObject({ players: 0, firstTryPct: null, medianTries: null });
+test('firstTryPct and the tries distribution', async () => {
+  expect(await getResults(5, null)).toMatchObject({ players: 0, firstTryPct: null, dist: [0, 0, 0, 0, 0, 0] });
   const set: [string, number][] = [['a', 1], ['b', 1], ['c', 3], ['d', 7]];
   for (const [u, t] of set) {
     for (let i = 0; i < t; i++) await recordTry(5, u);
@@ -63,7 +63,7 @@ test('firstTryPct and medianTries', async () => {
   }
   await recordTry(5, 'e'); // played, never solved
   const r = await getResults(5, null);
-  expect(r).toMatchObject({ players: 5, solved: 4, firstTryPct: 40, medianTries: 1 });
+  expect(r).toMatchObject({ players: 5, solved: 4, firstTryPct: 40, dist: [2, 0, 1, 0, 0, 1] });
 });
 
 test('claim taken but leaderboard row missing is repaired by a retry', async () => {
@@ -82,4 +82,24 @@ test('a try racing a win never shows more tries than the leaderboard score used'
   await Promise.all([recordTry(5, 'a'), win({ userId: 'a', moves: 3 })]);
   const p = await getPlayer(5, 'a');
   expect((await getResults(5, 'a')).me?.tries).toBe(p.tries);
+});
+
+test('the winning line is kept, and a comment can be claimed once', async () => {
+  await recordTry(5, 'a');
+  await recordWin({ n: 5, today: 5, userId: 'a', username: 'a', moves: 2, line: ['Qa5+', 'Kb7', 'Qd8#'], nowMs: 1000 });
+  expect(await getLine(5, 'a')).toEqual(['Qa5+', 'Kb7', 'Qd8#']);
+  expect(await getLine(5, 'nobody')).toBeNull();
+  expect(await claimComment(5, 'a')).toBe(true);
+  expect(await claimComment(5, 'a')).toBe(false);
+  expect((await getPlayer(5, 'a')).commented).toBe(true);
+  await unclaimComment(5, 'a');
+  expect(await claimComment(5, 'a')).toBe(true);
+});
+
+test('postIdFor only answers a real post id', async () => {
+  expect(await postIdFor(9)).toBeNull();
+  await redis.set('post:9', 'pending');
+  expect(await postIdFor(9)).toBeNull();
+  await redis.set('post:9', 't3_abc');
+  expect(await postIdFor(9)).toBe('t3_abc');
 });

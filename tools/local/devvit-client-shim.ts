@@ -12,3 +12,4 @@ export const exitExpandedMode = (_event?: unknown) => {
   location.assign('/splash.html');
 };
 export const showToast = (t: unknown) => console.log('[toast]', typeof t === 'string' ? t : JSON.stringify(t));
+export const navigateTo = (url: string) => console.log('[navigateTo]', url);

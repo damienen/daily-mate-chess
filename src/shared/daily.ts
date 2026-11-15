@@ -35,3 +35,17 @@ export function shownStreak(rec: StreakRecord | null, today: number): Streak {
 export function postTitle(n: number, side: Side, par: number): string {
   return `Daily Chess #${n + 1}: ${sideName(side)} to move, mate in ${par}`;
 }
+/** SAN moves with move numbers, starting from the position's own: "27. Qa5+ Kb7 28. Nd6+". */
+export function lineText(startFen: string, sans: string[]): string {
+  const f = startFen.split(' ');
+  let white = f[1] !== 'b';
+  let num = Number(f[5]) || 1;
+  return sans
+    .map((san, i) => {
+      const label = white ? `${num}. ` : i === 0 ? `${num}… ` : '';
+      if (!white) num++;
+      white = !white;
+      return label + san;
+    })
+    .join(' ');
+}

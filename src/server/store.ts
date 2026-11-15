@@ -11,7 +11,12 @@ const BUCKETS = ['t1', 't2', 't3', 't4', 't5', 't6plus'] as const;
 export async function getPlayer(n: number, userId: string): Promise<PlayerState> {
   const h = await redis.hGetAll(uKey(n, userId));
   // `moves` is the claim field (see recordWin), so it alone defines "solved".
-  return { tries: Number(h.tries ?? 0), solved: h.moves !== undefined, moves: h.moves ? Number(h.moves) : null };
+  return {
+    tries: Number(h.tries ?? 0),
+    solved: h.moves !== undefined,
+    moves: h.moves ? Number(h.moves) : null,
+    commented: h.commented !== undefined,
+  };
 }
 
 export async function recordTry(n: number, userId: string): Promise<number> {
@@ -53,12 +58,13 @@ export async function recordWin(a: {
   userId: string;
   username: string;
   moves: number;
+  line?: string[]; // both sides' moves in SAN, kept for the player's comment
   nowMs: number;
 }): Promise<{ tries: number; streak: Streak }> {
   const key = uKey(a.n, a.userId);
   // Atomic claim on `moves`: only the request that creates it records stats.
   const won = (await redis.hSetNX(key, 'moves', String(a.moves))) === 1;
-  if (won) await redis.hSet(key, { solved: '1', at: String(a.nowMs) });
+  if (won) await redis.hSet(key, { solved: '1', at: String(a.nowMs), ...(a.line?.length ? { line: a.line.join(' ') } : {}) });
   const h = await redis.hGetAll(key);
   const tries = Number(h.tries ?? 1) || 1;
   const moves = Number(h.moves);
@@ -83,18 +89,6 @@ export async function getResults(n: number, username: string | null): Promise<Re
   const h = await redis.hGetAll(statsKey(n));
   const players = Number(h.players ?? 0);
   const solved = Number(h.solved ?? 0);
-  let medianTries: number | null = null;
-  if (solved > 0) {
-    const mid = Math.floor((solved - 1) / 2); // lower median
-    let seen = 0;
-    for (const [i, b] of BUCKETS.entries()) {
-      seen += Number(h[b] ?? 0);
-      if (seen > mid) {
-        medianTries = i + 1;
-        break;
-      }
-    }
-  }
   const rows = await redis.zRange(lbKey(n), 0, 9, { by: 'rank' });
   const top: LeaderRow[] = rows.map((r, i) => ({ rank: i + 1, username: r.member, ...unscore(r.score) }));
   let me: LeaderRow | null = null;
@@ -107,8 +101,28 @@ export async function getResults(n: number, username: string | null): Promise<Re
     players,
     solved,
     firstTryPct: players > 0 ? Math.round((100 * Number(h.t1 ?? 0)) / players) : null,
-    medianTries,
+    dist: BUCKETS.map((b) => Number(h[b] ?? 0)),
     top,
     me,
   };
+}
+
+/** The stored winning line (SAN), or null for a win recorded before lines were kept. */
+export async function getLine(n: number, userId: string): Promise<string[] | null> {
+  const line = await redis.hGet(uKey(n, userId), 'line');
+  return line ? line.split(' ') : null;
+}
+
+/** True for the one request that may post this player's result comment. */
+export const claimComment = async (n: number, userId: string) => (await redis.hSetNX(uKey(n, userId), 'commented', '1')) === 1;
+export const unclaimComment = (n: number, userId: string) => redis.hDel(uKey(n, userId), ['commented']);
+
+const SUBSCRIBED = 'subscribed';
+export const isSubscribed = async (userId: string) => (await redis.hGet(SUBSCRIBED, userId)) !== undefined;
+export const markSubscribed = (userId: string) => redis.hSet(SUBSCRIBED, { [userId]: '1' });
+
+/** The post that carries puzzle `n`, if it has been created. */
+export async function postIdFor(n: number): Promise<string | null> {
+  const id = await redis.get(`post:${n}`);
+  return id?.startsWith('t3_') ? id : null;
 }

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { EPOCH_MS } from './constants';
-import { msUntilNext, nextStreak, postTitle, puzzleDate, puzzleNumber, score, shownStreak, unscore } from './daily';
+import { lineText, msUntilNext, nextStreak, postTitle, puzzleDate, puzzleNumber, score, shownStreak, unscore } from './daily';
 
 const D = 86400000;
 
@@ -38,4 +38,9 @@ test('shownStreak', () => {
 
 test('postTitle', () => {
   expect(postTitle(5, 'w', 4)).toBe('Daily Chess #6: White to move, mate in 4');
+});
+
+test('lineText numbers moves from the position, for either side to move', () => {
+  expect(lineText('8/8/8/8/8/8/8/8 w - - 0 27', ['Qa5+', 'Kb7', 'Nd6+'])).toBe('27. Qa5+ Kb7 28. Nd6+');
+  expect(lineText('8/8/8/8/8/8/8/8 b - - 0 14', ['Qh4+', 'Kg1', 'Qh2#'])).toBe('14… Qh4+ 15. Kg1 Qh2#');
 });

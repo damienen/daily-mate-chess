@@ -1,5 +1,5 @@
 // The only client file that imports Devvit APIs.
-import { context, exitExpandedMode, requestExpandedMode, showToast } from '@devvit/web/client';
+import { context, exitExpandedMode, navigateTo, requestExpandedMode, showToast } from '@devvit/web/client';
 import { telemetry } from '@devvit/analytics/client/reddit';
 
 export { context };
@@ -21,6 +21,9 @@ const guard = (call: () => unknown, message: string) => {
 export const openGame = (e: MouseEvent) =>
   guard(() => requestExpandedMode(e, 'game'), 'Could not open the game. Try again.');
 export const closeGame = (e: MouseEvent) => guard(() => exitExpandedMode(e), 'Could not close the game.');
+export const goToPost = (id: string) =>
+  guard(() => navigateTo(`https://www.reddit.com/comments/${id.replace(/^t3_/, '')}`), 'Could not open that puzzle.');
+export const subreddit: string | undefined = context.subredditName;
 
 // Devvit Journeys. Events are denied until the app is reviewed; telemetry must never break the game,
 // so every call is fire-and-forget and errors are swallowed.

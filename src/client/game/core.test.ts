@@ -15,7 +15,7 @@ const okWin: WinResponse = {
   tries: 1,
   moves: 3,
   streak: { current: 1, best: 1 },
-  results: { players: 1, solved: 1, firstTryPct: 100, medianTries: 1, top: [], me: null },
+  results: { players: 1, solved: 1, firstTryPct: 100, dist: [1, 0, 0, 0, 0, 0], top: [], me: null },
 };
 
 function scripted(replies: string[]): Opponent & { reply: ReturnType<typeof vi.fn> } {
@@ -36,6 +36,7 @@ function setup(over: Partial<GameDeps> = {}) {
     opponent: () => scripted(REPLIES),
     serverOpponent: () => scripted([]),
     delay: vi.fn(async () => {}),
+    replyMinMs: 0,
     ...over,
   };
   return { game: createGame(deps), api: deps.api as typeof api, deps };

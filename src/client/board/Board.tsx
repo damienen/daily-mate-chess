@@ -3,8 +3,8 @@ import { createParts, usePart, usePrimitive } from '@ui-sdk/react/primitive';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { parseFenBoard } from '../../shared/fen';
 import type { Side } from '../../shared/types';
-import { chessboard, EASE, pieceAt, reducedMotion } from './chessboard';
-import { Coords, Piece } from './Piece';
+import { chessboard, EASE, pieceAt, reducedMotion, SLIDE_MS } from './chessboard';
+import { Coords, Piece, SRC } from './Piece';
 import { cellOf, pieceCode, squareAt } from './squares';
 
 type Props = {
@@ -47,8 +47,8 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
   const ref = useRef<HTMLDivElement>(null);
   const cells = parseFenBoard(fen);
 
-  // Slide the piece that just arrived from its origin square: only when the position changed in this commit
-  // (not on first mount or a re-orientation), it is consistent with that move, and it wasn't dropped there.
+  // Animate the move that produced this position: only when the position changed in this commit (not on first
+  // mount or a re-orientation) and it is consistent with that move. Transforms and opacity only.
   const from = lastMove?.from;
   const to = lastMove?.to;
   const prevFen = useRef<string | null>(null);
@@ -57,15 +57,38 @@ export function Board({ fen, orientation, interactive, legalTargets, onMove, las
     prevFen.current = fen;
     const drop = handle.api.lastDrop();
     if (prev === null || prev === fen || !from || !to || reducedMotion()) return;
-    if (drop?.from === from && drop.to === to) return;
     const now = parseFenBoard(fen);
-    if (pieceAt(now, from) !== null || pieceAt(now, to) === null) return;
-    const el = ref.current?.querySelector(`[data-square="${to}"] .piece`);
-    if (!el) return;
-    const a = cellOf(from, orientation);
-    const b = cellOf(to, orientation);
-    const start = `translate(${(a.col - b.col) * 100}%, ${(a.row - b.row) * 100}%)`;
-    el.animate([{ transform: start, zIndex: 2 }, { transform: 'none', zIndex: 2 }], { duration: 150, easing: EASE });
+    const moved = pieceAt(now, to);
+    if (pieceAt(now, from) !== null || moved === null) return;
+    const cell = (sq: string) => ref.current?.querySelector<HTMLElement>(`[data-square="${sq}"]`);
+    // `start` is where the piece comes from; by default its origin square.
+    const slide = (a: string, b: string, start?: string) => {
+      const p = cellOf(a, orientation);
+      const q = cellOf(b, orientation);
+      cell(b)
+        ?.querySelector('.piece:last-of-type')
+        ?.animate(
+          [{ transform: start ?? `translate(${(p.col - q.col) * 100}%, ${(p.row - q.row) * 100}%)`, zIndex: 2 }, { transform: 'none', zIndex: 2 }],
+          { duration: start ? 140 : SLIDE_MS, easing: EASE },
+        );
+    };
+    // A captured piece fades out under the one that takes it.
+    const taken = pieceAt(parseFenBoard(prev), to);
+    const target = cell(to);
+    if (taken && target) {
+      const ghost = Object.assign(new Image(), { src: SRC[pieceCode(taken)] ?? '', className: 'piece', alt: '' });
+      target.prepend(ghost);
+      const done = () => ghost.remove();
+      ghost.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.8)' }], { duration: SLIDE_MS, easing: 'ease-out' }).finished.then(done, done);
+    }
+    // A dropped piece is already on its square: it only settles from where it was let go.
+    const dropped = drop?.from === from && drop.to === to;
+    slide(from, to, dropped ? `translate(${drop.dx}px, ${drop.dy}px) scale(1.1)` : undefined);
+    // Castling: the rook crosses too.
+    if (moved.toLowerCase() === 'k' && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2) {
+      const short = to[0] === 'g';
+      slide((short ? 'h' : 'a') + to[1], (short ? 'f' : 'd') + to[1]);
+    }
   }, [fen, from, to, orientation, handle]);
   // A drop counts only for the commit it caused; a promotion drop then slides from the origin like a tap move.
   useLayoutEffect(() => {

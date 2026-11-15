@@ -57,6 +57,7 @@ const dragOf = (s: State) => (s.interactive && s.drag?.fen === s.fen ? s.drag : 
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const EASE = 'cubic-bezier(.2,.7,.3,1)';
+export const SLIDE_MS = 220;
 
 const defined = definePrimitive({
   name: 'chessboard',
@@ -98,7 +99,7 @@ const defined = definePrimitive({
     // Pointer presses on the player's pieces are handled here, from down to up; the click that follows
     // one is skipped. Clicks with no pointer (keyboard, screen readers: detail 0) always count.
     let skipClick = { square: '', until: 0 };
-    let drop: Move | null = null;
+    let drop: (Move & { dx: number; dy: number }) | null = null; // dx/dy: where the piece was let go, from its square's centre
     let stop: (() => void) | undefined;
     let dragged: HTMLElement | undefined;
     let dragFen: string | null = null; // the position the piece in hand was picked up in
@@ -169,11 +170,11 @@ const defined = definePrimitive({
         const cx = box.left + box.width / 2;
         const cy = box.top + box.height / 2;
         const lift = event.pointerType === 'touch' ? box.height / 2 : 0; // keep the piece clear of the finger
-        const at = (e: PointerEvent) => {
+        const area = () => {
           const r = root.getBoundingClientRect();
-          const area = { left: r.left + root.clientLeft, top: r.top + root.clientTop, width: root.clientWidth, height: root.clientHeight };
-          return squareFromPoint(e.clientX, e.clientY, area, s.orientation);
+          return { left: r.left + root.clientLeft, top: r.top + root.clientTop, width: root.clientWidth, height: root.clientHeight };
         };
+        const at = (e: PointerEvent) => squareFromPoint(e.clientX, e.clientY, area(), s.orientation);
         const fen = s.fen;
         dragFen = fen;
         store.set({ drag: { fen, from: square, over: null, lifted: false } });
@@ -202,7 +203,14 @@ const defined = definePrimitive({
             if (to === square) return endDrag(false); // put back: stays selected, so tap-tap carries on
             if (to && selectionOf(store.get())?.targets.includes(to)) {
               endDrag(false);
-              drop = { from: square, to };
+              const a = area();
+              const c = cellOf(to, s.orientation);
+              drop = {
+                from: square,
+                to,
+                dx: e.clientX - (a.left + ((c.col + 0.5) * a.width) / 8),
+                dy: e.clientY - lift - (a.top + ((c.row + 0.5) * a.height) / 8),
+              };
               clear();
               options().onMove(square, to);
               return;

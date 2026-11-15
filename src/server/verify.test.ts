@@ -14,11 +14,11 @@ const RK = '6k1/8/6K1/8/8/8/8/R7 w - - 0 1';
 const stubKh8: Reply = async () => 'g8h8';
 
 test('mate in one verifies', async () => {
-  expect(await verifyWin(MATE1, ['d8h4'], never)).toEqual({ ok: true, moves: 1 });
+  expect(await verifyWin(MATE1, ['d8h4'], never)).toMatchObject({ ok: true, moves: 1 });
 });
 
 test('scripted two-move win verifies', async () => {
-  expect(await verifyWin(RK, ['a1a7', 'a7a8'], stubKh8)).toEqual({ ok: true, moves: 2 });
+  expect(await verifyWin(RK, ['a1a7', 'a7a8'], stubKh8)).toEqual({ ok: true, moves: 2, line: ['Ra7', 'Kh8', 'Ra8#'] });
 });
 
 test('empty list is not-mate', async () => {
@@ -51,7 +51,7 @@ test('41 moves is too-long', async () => {
 test('under-promotion mate verifies and the promotion piece matters', async () => {
   // black Ka8 boxed in by own pawns a7 b7; c7-c8=R is mate, c8=N is not
   const f = 'k7/ppP5/8/8/8/8/8/K7 w - - 0 1';
-  expect(await verifyWin(f, ['c7c8r'], never)).toEqual({ ok: true, moves: 1 });
+  expect(await verifyWin(f, ['c7c8r'], never)).toMatchObject({ ok: true, moves: 1 });
   expect(await verifyWin(f, ['c7c8n'], async () => 'a8b8')).toEqual(fail('not-mate'));
   expect(await verifyWin(f, ['c7c8k'], never)).toEqual(fail('illegal'));
 });
@@ -78,5 +78,5 @@ test('withBudget throws BusyError past the deadline and verifyWin propagates it'
   await expect(late('x')).rejects.toBeInstanceOf(BusyError);
   await expect(verifyWin(RK, ['a1a7', 'a7a8'], late)).rejects.toBeInstanceOf(BusyError);
   const fine = withBudget(stubKh8, Date.now() + 60000);
-  expect(await verifyWin(RK, ['a1a7', 'a7a8'], fine)).toEqual({ ok: true, moves: 2 });
+  expect(await verifyWin(RK, ['a1a7', 'a7a8'], fine)).toMatchObject({ ok: true, moves: 2 });
 });

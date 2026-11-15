@@ -7,7 +7,7 @@ import type { InitResponse, ResultsResponse } from '../../shared/types';
 import { api } from '../api';
 import { StaticBoard } from '../board/StaticBoard';
 import { count, puzzleLabel, splashStats } from '../game/format';
-import { context, openGame } from '../platform';
+import { context, goToPost, openGame } from '../platform';
 import { readPost } from '../post';
 
 // Checked, so a malformed post falls back to /api/init instead of breaking the board.
@@ -51,6 +51,8 @@ export function Splash() {
   const solved = init?.player.solved ?? false;
   const archive = init !== null && init.n < init.today;
   const streak = init?.loggedIn ? init.streak.current : 0;
+  const me = solved ? results?.me : null;
+  const todayId = init?.todayPostId;
 
   let footer: ReactNode = null;
   if (failed && !puzzle)
@@ -76,7 +78,7 @@ export function Splash() {
       <span className="truncate">
         {archive && <span className="max-[399px]:hidden">Archive: </span>}
         {played}
-        {pct && <span className={streak > 0 ? 'max-[399px]:hidden' : undefined}> · {pct}</span>}
+        {pct && <span className={streak > 0 || todayId || (init && !init.loggedIn) ? 'max-[399px]:hidden' : undefined}> · {pct}</span>}
       </span>
     );
   }
@@ -103,7 +105,9 @@ export function Splash() {
                     ? `${sideName(puzzle.side)} to move`
                     : null}
               </p>
-              <p className={solved ? undefined : 'text-accent-text'}>{puzzle && `Par: mate in ${puzzle.par}`}</p>
+              <p className={solved ? undefined : 'text-accent-text'}>
+                {me && results ? `#${me.rank.toLocaleString('en-US')} of ${results.solved.toLocaleString('en-US')}` : puzzle && `Mate in ${puzzle.par}`}
+              </p>
               <p className="splash-blurb">Find the forced checkmate. Everyone gets the same position, and the fewest tries wins.</p>
             </div>
             <button type="button" className="splash-play" onClick={play}>
@@ -115,10 +119,14 @@ export function Splash() {
 
       <footer className="flex min-h-5 items-baseline justify-between gap-3 font-mono text-[13px] text-ink-2">
         {footer}
-        {streak > 0 && (
-          <span className="shrink-0 whitespace-nowrap text-ink">
-            {streak}-day streak
-          </span>
+        {todayId ? (
+          <button type="button" className="shrink-0 py-1 whitespace-nowrap text-ink underline underline-offset-3" onClick={() => goToPost(todayId)}>
+            Today's puzzle
+          </button>
+        ) : streak > 0 ? (
+          <span className="shrink-0 whitespace-nowrap text-ink">{streak}-day streak</span>
+        ) : (
+          init && !init.loggedIn && <span className="shrink-0 whitespace-nowrap">Log in to save your score</span>
         )}
       </footer>
     </main>

@@ -1,4 +1,4 @@
-import type { InitResponse, ReplyResponse, ResultsResponse, TryResponse, WinResponse } from '../shared/types';
+import type { ActionResponse, InitResponse, ReplyResponse, ResultsResponse, TryResponse, WinResponse } from '../shared/types';
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(
@@ -17,4 +17,6 @@ export const api = {
   win: (moves: string[]) => call<WinResponse>('win', { moves }),
   reply: (moves: string[]) => call<ReplyResponse>('reply', { moves }),
   results: () => call<ResultsResponse>('results'),
+  comment: () => call<ActionResponse>('comment', {}),
+  subscribe: () => call<ActionResponse>('subscribe', {}),
 };

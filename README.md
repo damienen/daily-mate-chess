@@ -16,7 +16,11 @@ Every position has a forced mate, so there is always a way through. Finding it i
 
 There is no limit on tries. A try is counted when you make its first move, so reopening the game without moving costs nothing.
 
-Once you have won, the post shows your result card with your tries and moves, your streak, how everyone else did, and the leaderboard. Reopen the post later and you get the same card.
+Once you have won, the post shows your result card with your tries and moves, your streak, a chart of how many tries everyone else needed, and the leaderboard. Reopen the post later and you get the same card.
+
+From the card you can post your result as a comment. The comment gives your tries and the moves you played, with the moves hidden behind a spoiler tag. You can also join the subreddit from there. Both are optional and nothing in the game depends on them.
+
+Moves make a quiet sound, and phones that support it give a short vibration. The "Sound" switch under the board turns the sound off.
 
 ## Scoring and the leaderboard
 
@@ -26,13 +30,13 @@ The leaderboard is ordered by:
 2. Then fewest moves in your winning try.
 3. Then whoever finished earliest in the day.
 
-Par is the length of the forced mate, for example "mate in 4". It is something to aim for. A longer mate still wins, and par itself never affects the ranking, which uses the number of moves in your winning try.
+Each puzzle says how short the forced mate is, for example "Mate in 4". It is something to aim for. A longer mate still wins, and the ranking uses the number of moves in your winning try. The game never shows you the shortest line, so it stays yours to find.
 
-Each post has its own leaderboard and its own community stats (how many solved it, how many on the first try, the median number of tries).
+Each post has its own leaderboard and its own community stats (how many solved it, how many on the first try, and how many tries people needed).
 
 ## Streaks
 
-Solve a puzzle on the day it was posted and your streak goes up by one. Miss a day and it starts again. Old posts stay playable, with their own leaderboards, but only puzzles solved on their own day count towards your streak. Days run on UTC.
+Solve a puzzle on the day it was posted and your streak goes up by one. From two days on, your streak also shows as your flair in the subreddit. Miss a day and it starts again. Old posts stay playable, with their own leaderboards, but only puzzles solved on their own day count towards your streak. Days run on UTC.
 
 You need to be logged in to Reddit for results and streaks to be saved. Logged-out players can still play.
 

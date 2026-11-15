@@ -1,6 +1,9 @@
 /* The result card rises in once. The global reduced-motion rule in theme.css switches it off. */
 .result {
-  animation: result-rise 250ms ease-out both;
+  animation: result-rise 300ms ease-out both;
+}
+.result-fresh {
+  animation-delay: 600ms;
 }
 @keyframes result-rise {
   from {
@@ -71,4 +74,51 @@
   padding: 0 6px 0 calc(2.6em - 4px);
   color: var(--ink-2);
   line-height: 1;
+}
+
+/* Tries histogram: six ink bars on a baseline; the player's own bar is the accent. Bars grow in once. */
+.hist-note {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+}
+.hist {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  max-width: 300px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hist-col {
+  display: grid;
+  grid-template-rows: 30px auto;
+  border-top: 0;
+}
+.hist-bar {
+  align-self: end;
+  min-height: 2px;
+  background: var(--ink-2);
+  transform-origin: bottom;
+  animation: bar-grow 400ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.hist-n {
+  padding-top: 2px;
+  border-top: 1px solid var(--ink);
+  font: 500 12px / 1.2 var(--font-mono);
+  text-align: center;
+  color: var(--ink-2);
+}
+.hist-mine .hist-bar {
+  background: var(--accent);
+}
+.hist-mine .hist-n {
+  color: var(--ink);
 }

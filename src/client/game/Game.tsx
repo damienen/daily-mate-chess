@@ -1,5 +1,5 @@
 import { Button } from '@ui-sdk/react/button';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { sideName } from '../../shared/daily';
 import type { InitResponse, Side } from '../../shared/types';
 import { Board } from '../board/Board';
@@ -8,6 +8,8 @@ import type { Opponent } from '../engine';
 import { track } from '../platform';
 import { ResultCard } from './ResultCard';
 import type { GameState } from './core';
+import { fx, sound, useFeedback } from './feedback';
+import { primary, secondary } from './format';
 import { FAIL_TEXT, useAnnouncements } from './useAnnouncements';
 import { useGame } from './useGame';
 
@@ -33,7 +35,7 @@ export function Frame({ n, side, par, counter, board, panel }: {
           <p className="min-h-[1.25em] text-[18px] leading-tight font-semibold min-[900px]:text-[23px]">
             {side && par !== null && (
               <>
-                {sideName(side)} to move · <span className="text-accent-text">Par: mate in {par}</span>
+                {sideName(side)} to move · <span className="text-accent-text">Mate in {par}</span>
               </>
             )}
           </p>
@@ -53,7 +55,7 @@ export function Frame({ n, side, par, counter, board, panel }: {
 
 function MoveList({ state, startFen, side }: { state: GameState; startFen: string; side: Side }) {
   if (!state.sans.length && state.phase === 'playing')
-    return <p className="text-[15px] text-ink-2">Tap a piece, then a square. Checkmate to win.</p>;
+    return <p className="text-[15px] text-ink-2">Tap or drag a piece to move it. Checkmate wins.</p>;
   const first = Number(startFen.split(' ')[5]) || 1;
   // One group per move number ("27. Qa5+ Kb7"), kept on one line; groups wrap.
   const groups: { label: string; sans: string[] }[] = [];
@@ -83,14 +85,12 @@ function MoveList({ state, startFen, side }: { state: GameState; startFen: strin
   );
 }
 
-const btn = 'min-h-11 rounded-sm px-4 font-mono text-[14px] font-medium';
-export const primary = `${btn} bg-accent text-on-accent active:opacity-85`;
-const secondary = `${btn} border border-ink active:bg-paper-2 disabled:border-ink-2/40 disabled:text-ink-2/60`;
-
 export function Game({ init, opponent }: { init: InitResponse; opponent: () => Opponent }) {
   const { state, game, targets } = useGame(init, opponent);
   const [shake, setShake] = useState(0);
   useAnnouncements(state);
+  useFeedback(state);
+  const muted = useSyncExternalStore(sound.subscribe, sound.muted);
 
   const boardBox = useRef<HTMLDivElement>(null);
   const solvedOnLoad = init.player.solved;
@@ -106,12 +106,18 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
   }, [state.practice]);
 
   const won = state.phase === 'won';
-  const counter = state.practice ? 'Practice' : won ? '' : `Try ${state.started ? state.tries : state.tries + 1}`;
+  const moveNo = state.moves.length + (state.phase === 'playing' ? 1 : 0);
+  const counter = won ? '' : `${state.practice ? 'Practice' : `Try ${state.started ? state.tries : state.tries + 1}`} · Move ${Math.max(1, moveNo)}`;
+  // The king that was mated tips over: the opponent's on a win, the player's own when they were mated.
+  const mate = state.check !== null && (won || state.phase === 'submitting' || state.fail === 'mated');
 
   const board = (
     // On a phone the won board shrinks to a small diagram so the result card fits below it with no scrolling
     // (top 5 rows under 800 px tall, top 10 from 800 px; see ResultCard).
-    <div ref={boardBox} className={won ? 'mx-auto max-[899px]:w-[max(120px,calc(100dvh-490px))] max-[899px]:[@media(min-height:800px)]:w-[calc(100dvh-620px)]' : undefined}>
+    <div
+      ref={boardBox}
+      className={`${mate ? 'is-mate' : ''} ${won ? 'mx-auto max-[899px]:w-[max(120px,calc(100dvh-560px))] max-[899px]:[@media(min-height:800px)]:w-[calc(100dvh-690px)]' : ''}`}
+    >
       <Board
         fen={state.fen}
         orientation={init.side}
@@ -121,7 +127,10 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
         lastMove={state.lastMove}
         checkSquare={state.check}
         shake={shake}
-        onIllegalTap={() => setShake((s) => s + 1)}
+        onIllegalTap={() => {
+          fx.illegal();
+          setShake((s) => s + 1);
+        }}
       />
       <PromotionPicker
         side={init.side}
@@ -140,7 +149,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
     let notice: ReactNode = null;
     if (state.phase === 'failed' && state.fail)
       notice = (
-        <div className="flex flex-col items-start gap-3 border-2 border-ink bg-paper-2 p-3">
+        <div className="fade-in flex flex-col items-start gap-3 border-2 border-ink bg-paper-2 p-3">
           <p className="text-[17px] leading-snug">{FAIL_TEXT[state.fail]}</p>
           <Button className={primary} onClick={game.restart}>
             Try again
@@ -149,7 +158,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
       );
     else if (state.phase === 'error')
       notice = (
-        <div className="flex flex-col items-start gap-3 border-2 border-ink p-3" role="alert">
+        <div className="fade-in flex flex-col items-start gap-3 border-2 border-ink p-3" role="alert">
           <p className="text-[17px] leading-snug">{state.error}</p>
           <Button className={primary} onClick={game.retry}>
             Retry
@@ -173,6 +182,9 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
               Restart
             </Button>
             {state.phase === 'error' && <span className="text-[13px] text-ink-2">Restart ends this try.</span>}
+            <Button className="ml-auto min-h-11 font-mono text-[13px] text-ink-2 underline underline-offset-4" aria-pressed={!muted} onClick={sound.toggle}>
+              Sound {muted ? 'off' : 'on'}
+            </Button>
           </div>
         )}
       </>
