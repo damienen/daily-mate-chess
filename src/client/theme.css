@@ -41,8 +41,6 @@
   --board-ink: #17181a; /* frame, coordinates, markers: 16.6:1 on light, 11.8:1 on dark squares */
   --board-accent: #a8240e; /* check frame: 6.7:1 on light, 4.8:1 on dark squares, 3.6:1 on the check wash */
 
-  --gutter: 16px;
-  --rule: 1px solid var(--ink);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -76,7 +74,6 @@
   --font-display: 'Newsreader', Georgia, serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --radius-sm: 2px;
-  --radius-md: 4px;
 }
 
 html,

@@ -55,10 +55,10 @@ export function Splash() {
   const todayId = init?.todayPostId;
 
   let footer: ReactNode = null;
-  if (failed && !puzzle)
+  if (failed)
     footer = (
       <span>
-        Couldn't load the puzzle.{' '}
+        {puzzle ? "Couldn't load your score." : "Couldn't load the puzzle."}{' '}
         <button
           type="button"
           className="underline underline-offset-3"

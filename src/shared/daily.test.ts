@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { EPOCH_MS } from './constants';
-import { lineText, msUntilNext, nextStreak, postTitle, puzzleDate, puzzleNumber, score, shownStreak, unscore } from './daily';
+import { lineText, nextStreak, postTitle, puzzleDate, puzzleNumber, score, shownStreak, unscore } from './daily';
 
 const D = 86400000;
 
@@ -10,7 +10,6 @@ test('puzzleNumber / date / countdown', () => {
   expect(puzzleNumber(EPOCH_MS + D)).toBe(1);
   expect(puzzleNumber(EPOCH_MS - 5)).toBe(0);
   expect(puzzleDate(0).getUTCDay()).toBe(1);
-  expect(msUntilNext(EPOCH_MS + 1000)).toBe(86399000);
 });
 
 test('score ordering and round trip', () => {

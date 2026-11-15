@@ -22,8 +22,9 @@ export const openGame = (e: MouseEvent) =>
   guard(() => requestExpandedMode(e, 'game'), 'Could not open the game. Try again.');
 export const closeGame = (e: MouseEvent) => guard(() => exitExpandedMode(e), 'Could not close the game.');
 export const goToPost = (id: string) =>
-  guard(() => navigateTo(`https://www.reddit.com/comments/${id.replace(/^t3_/, '')}`), 'Could not open that puzzle.');
+  guard(() => navigateTo(`https://www.reddit.com/comments/${id.replace(/^t3_/, '')}`), 'Could not open the post.');
 export const subreddit: string | undefined = context.subredditName;
+export const postId: string | undefined = context.postId;
 
 // Devvit Journeys. Events are denied until the app is reviewed; telemetry must never break the game,
 // so every call is fire-and-forget and errors are swallowed.

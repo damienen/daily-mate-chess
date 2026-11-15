@@ -176,7 +176,7 @@ export const reddit = {
   },
   async submitComment(o: { text: string }) {
     console.log('[local] submitComment', o.text);
-    return { authorName: 'local_player', distinguish: async (_sticky?: boolean) => {}, edit: async (_o: { text: string }) => {} };
+    return { id: 't1_local', authorName: 'local_player', distinguish: async (_sticky?: boolean) => {}, edit: async (_o: { text: string }) => {} };
   },
   async subscribeToCurrentSubreddit() {
     console.log('[local] subscribeToCurrentSubreddit');

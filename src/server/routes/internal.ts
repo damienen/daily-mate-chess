@@ -4,12 +4,7 @@ import { ensureDailyPost } from '../daily';
 
 export const internal = new Hono();
 
-internal.post('/scheduler/daily-post', async (c) => {
-  await ensureDailyPost(Date.now());
-  return c.json({ status: 'ok' });
-});
-
-internal.post('/triggers/on-app-install', async (c) => {
+internal.on('POST', ['/scheduler/daily-post', '/triggers/on-app-install'], async (c) => {
   await ensureDailyPost(Date.now());
   return c.json({ status: 'ok' });
 });

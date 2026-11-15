@@ -128,5 +128,5 @@ test('init still answers when the username lookup throws', async () => {
   setup();
   const res = await app.request('/api/init');
   expect(res.status).toBe(200);
-  expect(await res.json()).toMatchObject({ username: null, fen: POOL[0]!.fen, par: 3 });
+  expect(await res.json()).toMatchObject({ fen: POOL[0]!.fen, par: 3 });
 });

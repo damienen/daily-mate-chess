@@ -54,7 +54,7 @@ describe('game core', () => {
     const { game, api } = setup();
     expect(game.get().phase).toBe('playing');
     await play(game, WIN);
-    expect(api.win).toHaveBeenCalledWith(WIN);
+    expect(api.win).toHaveBeenCalledWith(WIN, 1);
     expect(game.get().phase).toBe('won');
     expect(game.get().win).toEqual({ tries: 1, moves: 3, streak: okWin.ok && okWin.streak, results: okWin.ok && okWin.results });
     expect(game.get().sans).toEqual(['Qa5+', 'Kb7', 'Nd6+', 'Ka8', 'Qd8#']);
@@ -131,7 +131,7 @@ describe('game core', () => {
     game.retry();
     await flush();
     expect(api.win).toHaveBeenCalledTimes(2);
-    expect(api.win).toHaveBeenLastCalledWith(WIN);
+    expect(api.win).toHaveBeenLastCalledWith(WIN, 1);
     expect(game.get().phase).toBe('won');
   });
 

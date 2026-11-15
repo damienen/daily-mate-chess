@@ -4,7 +4,7 @@ import type { Opponent } from '../engine';
 
 // The rules and flow of one puzzle session, without React, a Worker or fetch: tests drive it directly.
 
-export type Phase = 'loading' | 'playing' | 'thinking' | 'failed' | 'submitting' | 'won' | 'error';
+export type Phase = 'playing' | 'thinking' | 'failed' | 'submitting' | 'won' | 'error';
 export type FailKind = 'mated' | 'stalemate' | 'repetition' | 'fifty' | 'material' | 'unconfirmed' | 'rejected';
 export type Promo = 'q' | 'r' | 'b' | 'n';
 export type Win = { tries: number; moves: number; streak: Streak; results: ResultsResponse };
@@ -29,7 +29,7 @@ export type GameDeps = {
   fen: string;
   tries: number;
   solved: boolean;
-  api: { tryStart(): Promise<TryResponse>; win(moves: string[]): Promise<WinResponse> };
+  api: { tryStart(): Promise<TryResponse>; win(moves: string[], tries: number): Promise<WinResponse> };
   /** Makes the device opponent; called only when the board can be played (never for a solved puzzle). */
   opponent: () => Opponent;
   serverOpponent: () => Opponent;
@@ -39,8 +39,6 @@ export type GameDeps = {
   replyMinMs?: number;
   track?: { start(): void; interaction(action: string): void; end(r: { win: boolean; score: number }): void };
 };
-
-export type Game = ReturnType<typeof createGame>;
 
 const BUSY_BACKOFF_MS = [500, 1500, 3000];
 // A cached reply would land in the same instant as the player's move; give the eye time to follow both.
@@ -86,7 +84,7 @@ export function createGame(deps: GameDeps) {
     fail: null,
     error: null,
     lastMove: null,
-    check: null,
+    check: chess.inCheck() ? (chess.findPiece({ type: 'k', color: chess.turn() })[0] ?? null) : null,
     promotion: null,
     win: null,
     practice: false,
@@ -165,20 +163,21 @@ export function createGame(deps: GameDeps) {
     set({ phase: 'submitting', error: null });
     if (state.practice) return set({ phase: 'won' });
     const moves = state.moves;
+    const win = () => api.win(moves, state.tries);
     let res: WinResponse;
     try {
       await tryStarted;
-      res = await api.win(moves);
+      res = await win();
       if (!res.ok && res.reason === 'not-started') {
         // The try's /api/try was lost on the way: count it now and send the win again.
         const t = await api.tryStart();
-        if (t.tries > 0) set({ tries: t.tries });
-        res = await api.win(moves);
+        if (t.tries > state.tries) set({ tries: t.tries });
+        res = await win();
       }
       for (const ms of BUSY_BACKOFF_MS) {
         if (res.ok || res.reason !== 'busy') break;
         await delay(ms);
-        res = await api.win(moves);
+        res = await win();
       }
     } catch {
       return error("Couldn't reach the server to confirm your mate.", () => void submit());
@@ -191,6 +190,7 @@ export function createGame(deps: GameDeps) {
         phase: 'won',
         win: { tries: state.tries, moves: moves.length, streak: { current: 0, best: 0 }, results: EMPTY_RESULTS },
       });
+      track?.end({ win: true, score: state.tries });
     } else if (res.reason === 'mismatch') {
       switchToServer();
       fail('unconfirmed');

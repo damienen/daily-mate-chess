@@ -30,7 +30,7 @@ The leaderboard is ordered by:
 2. Then fewest moves in your winning try.
 3. Then whoever finished earliest in the day.
 
-Each puzzle says how short the forced mate is, for example "Mate in 4". It is something to aim for. A longer mate still wins, and the ranking uses the number of moves in your winning try. The game never shows you the shortest line, so it stays yours to find.
+Each puzzle says how short the forced mate is, for example "Mate in 4". It is something to aim for. A longer mate still wins (up to 40 moves in one try), and the ranking uses the number of moves in your winning try. The game never shows you the shortest line, so it stays yours to find.
 
 Each post has its own leaderboard and its own community stats (how many solved it, how many on the first try, and how many tries people needed).
 

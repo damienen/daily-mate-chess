@@ -10,12 +10,9 @@ export function puzzleNumber(nowMs: number): number {
 export function puzzleDate(n: number): Date {
   return new Date(EPOCH_MS + n * DAY);
 }
-export function msUntilNext(nowMs: number): number {
-  return EPOCH_MS + (puzzleNumber(nowMs) + 1) * DAY - nowMs;
-}
-/** Lower is better: fewer tries, then fewer moves, then earlier in the day. */
-export function score(tries: number, moves: number, secsIntoDay: number): number {
-  return tries * 1e9 + Math.min(moves, 999) * 1e6 + Math.min(secsIntoDay, 999999);
+/** Lower is better: fewer tries, then fewer moves, then sooner after the puzzle came out (capped at ~11 days). */
+export function score(tries: number, moves: number, secsSinceRelease: number): number {
+  return tries * 1e9 + Math.min(moves, 999) * 1e6 + Math.min(secsSinceRelease, 999999);
 }
 export function unscore(s: number): { tries: number; moves: number } {
   return { tries: Math.floor(s / 1e9), moves: Math.floor((s % 1e9) / 1e6) };

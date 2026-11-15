@@ -27,11 +27,13 @@ const wake = () => {
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', wake, { passive: true });
   window.addEventListener('keydown', wake);
+  // Reddit's rule: no sound from a post the player is not looking at. The next press wakes it again.
+  document.addEventListener('visibilitychange', () => document.hidden && void ctx?.suspend());
 }
 
 /** One soft sine note that dies away over `ms`. */
 function tone(freq: number, ms: number, after = 0, gain = 0.12) {
-  if (muted || ctx?.state !== 'running') return;
+  if (muted || document.hidden || ctx?.state !== 'running') return;
   const t = ctx.currentTime + after;
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
@@ -45,7 +47,7 @@ function tone(freq: number, ms: number, after = 0, gain = 0.12) {
 
 const buzz = (pattern: number | number[]) => {
   try {
-    navigator.vibrate?.(pattern);
+    if (!document.hidden) navigator.vibrate?.(pattern);
   } catch {
     // not allowed here
   }

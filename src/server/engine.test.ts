@@ -67,6 +67,31 @@ test('a late bestmove from a timed-out search is never attributed to the next se
   }
 });
 
+test('a stopped search that answers after readyok is still not attributed to the next search', async () => {
+  vi.useFakeTimers();
+  try {
+    let goes = 0;
+    const fake: EngineLike = {
+      listener: null,
+      processCommand(cmd) {
+        const say = (l: string) => fake.listener?.(l);
+        if (cmd === 'isready') {
+          say('readyok');
+          if (goes === 1) queueMicrotask(() => say('bestmove a1a1')); // the stopped search answers late
+        } else if (cmd.startsWith('go') && ++goes > 1) say('bestmove e2e4');
+      },
+    };
+    const search = createSearcher(() => fake);
+    const first = search('fen-1').catch((err: unknown) => err);
+    const second = search('fen-2');
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await first).toBeInstanceOf(BusyError);
+    expect(await second).toBe('e2e4');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('a queued search whose deadline has passed is rejected without searching', async () => {
   vi.useFakeTimers();
   try {

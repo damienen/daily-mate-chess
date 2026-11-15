@@ -118,7 +118,8 @@
 .sq[data-dragging] .piece {
   z-index: 3;
   scale: 1.1;
-  transform: translate(var(--drag-x, 0), var(--drag-y, 0));
+  /* The `translate` property, not `transform`: `scale` would stretch a transform's distance by 10%. */
+  translate: var(--drag-x, 0) var(--drag-y, 0);
 }
 /* The legal square under a dragged piece: the selection frame, so the drop square reads at a glance. */
 .sq[data-target][data-over] {

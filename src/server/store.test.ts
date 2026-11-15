@@ -1,6 +1,7 @@
 import { createDevvitTest } from '@devvit/test/server/vitest';
 import { redis } from '@devvit/web/server';
 import { expect } from 'vitest';
+import { puzzleDate } from '../shared/daily';
 import { claimComment, getLine, getPlayer, getResults, getStreak, postIdFor, recordTry, recordWin, unclaimComment } from './store';
 
 const test = createDevvitTest();
@@ -25,6 +26,24 @@ test('recordWin twice counts once', async () => {
   expect(r.solved).toBe(1);
   expect(r.top).toHaveLength(1);
   expect(r.top[0]).toMatchObject({ moves: 3, tries: 1 });
+});
+
+test('the game\'s own try count wins when it is higher (a try request that never arrived)', async () => {
+  await recordTry(5, 'a');
+  expect((await recordWin({ n: 5, today: 5, userId: 'a', username: 'a', moves: 3, tries: 2, nowMs: 1000 })).tries).toBe(2);
+  expect((await getPlayer(5, 'a')).tries).toBe(2);
+  await recordTry(5, 'b');
+  await recordTry(5, 'b');
+  expect((await recordWin({ n: 5, today: 5, userId: 'b', username: 'b', moves: 3, tries: 1, nowMs: 1000 })).tries).toBe(2);
+});
+
+test('equal scores rank by time since the puzzle came out, across days', async () => {
+  const day0 = puzzleDate(5).getTime();
+  await recordTry(5, 'noon');
+  await win({ userId: 'noon', moves: 3, nowMs: day0 + 12 * 3600_000 });
+  await recordTry(5, 'nextday');
+  await win({ userId: 'nextday', today: 6, moves: 3, nowMs: day0 + 24 * 3600_000 + 1000 });
+  expect((await getResults(5, null)).top.map((t) => t.username)).toEqual(['noon', 'nextday']);
 });
 
 test('leaderboard order: tries, then moves', async () => {

@@ -16,15 +16,19 @@ import {
   postIdFor,
   recordTry,
   recordWin,
+  stickyIdFor,
   unclaimComment,
 } from '../store';
 import { BusyError, nextReply, verifyWin, withBudget } from '../verify';
 
-async function readMoves(req: Request): Promise<string[] | null> {
-  const body: unknown = await req.json().catch(() => null);
-  const moves = (body as { moves?: unknown } | null)?.moves;
+/** The player's moves, and with a win the game's own try count (0 when absent or not a sane count). */
+async function readMoves(req: Request): Promise<{ moves: string[]; tries: number } | null> {
+  const body = (await req.json().catch(() => null)) as { moves?: unknown; tries?: unknown } | null;
+  const moves = body?.moves;
   if (!Array.isArray(moves) || moves.length > MAX_WIN_MOVES) return null;
-  return moves.every((m) => typeof m === 'string' && UCI_MOVE.test(m)) ? (moves as string[]) : null;
+  if (!moves.every((m) => typeof m === 'string' && UCI_MOVE.test(m))) return null;
+  const t = body?.tries;
+  return { moves: moves as string[], tries: typeof t === 'number' && Number.isInteger(t) && t > 0 ? Math.min(t, 999) : 0 };
 }
 
 /** A Reddit API hiccup must not break the game: an unknown username is just null. */
@@ -47,7 +51,6 @@ api.get('/init', async (c) => {
   const n = puzzleN(today);
   const p = puzzleFor(n);
   const userId = context.userId;
-  const username = userId ? await currentUsername() : null;
   const res: InitResponse = {
     n,
     fen: p.fen,
@@ -56,7 +59,6 @@ api.get('/init', async (c) => {
     today,
     todayPostId: n < today ? await postIdFor(today) : null,
     loggedIn: userId !== undefined,
-    username,
     subscribed: userId ? await isSubscribed(userId) : false,
     player: userId ? await getPlayer(n, userId) : { tries: 0, solved: false, moves: null, commented: false },
     streak: userId ? await getStreak(userId, today) : { current: 0, best: 0 },
@@ -73,8 +75,9 @@ api.post('/try', async (c) => {
 api.post('/win', async (c) => {
   const userId = context.userId;
   if (!userId) return c.json<WinResponse>({ ok: false, reason: 'logged-out' });
-  const moves = await readMoves(c.req.raw);
-  if (!moves) return c.json<WinResponse>({ ok: false, reason: 'illegal' });
+  const body = await readMoves(c.req.raw);
+  if (!body) return c.json<WinResponse>({ ok: false, reason: 'illegal' });
+  const { moves } = body;
   const today = puzzleNumber(Date.now());
   const n = puzzleN(today);
   const player = await getPlayer(n, userId);
@@ -101,6 +104,7 @@ api.post('/win', async (c) => {
       userId,
       username: member,
       moves: verdict.moves,
+      tries: body.tries,
       line: verdict.line,
       nowMs: Date.now(),
     });
@@ -118,7 +122,7 @@ api.post('/win', async (c) => {
 });
 
 api.post('/reply', async (c) => {
-  const moves = await readMoves(c.req.raw);
+  const moves = (await readMoves(c.req.raw))?.moves;
   if (!moves) return c.json<ReplyResponse>({ ok: false, reason: 'illegal' });
   try {
     const n = puzzleN();
@@ -150,7 +154,9 @@ api.post('/comment', async (c) => {
     const text =
       `Solved #${n + 1} in ${plural(player.tries, 'try', 'tries')}, mate in ${plural(player.moves ?? 0, 'move', 'moves')}.` +
       (line ? `\n\nMy line: >!${lineText(puzzleFor(n).fen, line)}!<` : '');
-    const comment = await reddit.submitComment({ id: postId, text, runAs: 'USER' });
+    // Reddit's rule for score comments: a reply under the post's one stickied comment, out of the discussion's way.
+    const parent = ((await stickyIdFor(n)) ?? postId) as typeof postId;
+    const comment = await reddit.submitComment({ id: parent, text, runAs: 'USER' });
     // Until the app is approved, Reddit posts user actions from the app's account for everyone but the
     // owner, so say whose result it is.
     const username = await currentUsername();

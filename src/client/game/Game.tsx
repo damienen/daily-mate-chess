@@ -6,7 +6,7 @@ import { Board } from '../board/Board';
 import { PromotionPicker } from '../board/PromotionPicker';
 import type { Opponent } from '../engine';
 import { track } from '../platform';
-import { ResultCard } from './ResultCard';
+import { ResultCard, type Social } from './ResultCard';
 import type { GameState } from './core';
 import { fx, sound, useFeedback } from './feedback';
 import { primary, secondary } from './format';
@@ -88,6 +88,7 @@ function MoveList({ state, startFen, side }: { state: GameState; startFen: strin
 export function Game({ init, opponent }: { init: InitResponse; opponent: () => Opponent }) {
   const { state, game, targets } = useGame(init, opponent);
   const [shake, setShake] = useState(0);
+  const [social, setSocial] = useState<Social>({ commented: init.player.commented, joined: init.subscribed });
   useAnnouncements(state);
   useFeedback(state);
   const muted = useSyncExternalStore(sound.subscribe, sound.muted);
@@ -144,7 +145,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
 
   let panel: ReactNode;
   if (won) {
-    panel = <ResultCard init={init} win={state.win} onPlayAgain={game.playAgain} />;
+    panel = <ResultCard init={init} win={state.win} social={social} onSocial={(s) => setSocial((was) => ({ ...was, ...s }))} onPlayAgain={game.playAgain} />;
   } else {
     let notice: ReactNode = null;
     if (state.phase === 'failed' && state.fail)

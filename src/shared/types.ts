@@ -8,7 +8,7 @@ export type InitResponse = {
   today: number; // server's current puzzle number
   todayPostId: string | null; // today's post, only on an older puzzle's post
   subscribed: boolean; // joined the subreddit through the game
-  loggedIn: boolean; username: string | null;
+  loggedIn: boolean;
   player: PlayerState; streak: Streak;
 };
 export type TryResponse = { tries: number };

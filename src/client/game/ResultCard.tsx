@@ -1,16 +1,20 @@
 import './result.css';
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { msUntilNext } from '../../shared/daily';
+import { puzzleDate } from '../../shared/daily';
 import type { InitResponse, LeaderRow, ResultsResponse } from '../../shared/types';
 import { api } from '../api';
-import { closeGame, goToPost, subreddit } from '../platform';
+import { closeGame, goToPost, postId, subreddit } from '../platform';
 import type { Win } from './core';
 import { clock, count, primary, secondary } from './format';
 
+/** What the player has already done from the card; kept by Game so it survives "Play again". */
+export type Social = { commented: boolean; joined: boolean };
 type Props = {
   init: InitResponse;
   win: Win | null;
+  social: Social;
+  onSocial: (s: Partial<Social>) => void;
   onPlayAgain: () => void;
 };
 
@@ -36,11 +40,15 @@ function NewPuzzle({ n }: { n: number }) {
   }, [n, id]);
   return (
     <p className="font-mono text-[14px]">
-      A new puzzle is up.{' '}
-      {id && (
-        <Button className={link} onClick={() => goToPost(id)}>
-          Play it
-        </Button>
+      {id ? (
+        <>
+          A new puzzle is up.{' '}
+          <Button className={link} onClick={() => goToPost(id)}>
+            Play it
+          </Button>
+        </>
+      ) : (
+        <span className="text-ink-2">The next puzzle is on its way…</span>
       )}
     </p>
   );
@@ -48,7 +56,7 @@ function NewPuzzle({ n }: { n: number }) {
 
 /** "Next puzzle in hh:mm:ss", ticking once a second until the turn of the day. */
 function Countdown({ n }: { n: number }) {
-  const [end] = useState(() => Date.now() + msUntilNext(Date.now()));
+  const end = puzzleDate(n + 1).getTime(); // the end of this puzzle's day, even for a win just after midnight
   const [left, setLeft] = useState(() => end - Date.now());
   useEffect(() => {
     const id = setInterval(() => {
@@ -83,7 +91,7 @@ function Histogram({ results, tries }: { results: ResultsResponse; tries: number
             className={i === mine ? 'hist-col hist-mine' : 'hist-col'}
             aria-label={`${i === 5 ? '6 or more tries' : count(i + 1, 'try', 'tries')}: ${count(players, 'player', 'players')}`}
           >
-            <span className="hist-bar" style={{ height: `${(100 * players) / max}%`, animationDelay: `${i * 40}ms` }} />
+            <span className="hist-bar" style={{ height: players ? `max(2px, ${(100 * players) / max}%)` : 0, animationDelay: `${i * 40}ms` }} />
             <span className="hist-n" aria-hidden="true">
               {i === 5 ? '6+' : i + 1}
             </span>
@@ -150,7 +158,7 @@ function Leaderboard({ results, archive }: { results: ResultsResponse; archive: 
 
 type Sending = 'idle' | 'busy' | 'failed';
 
-export function ResultCard({ init, win, onPlayAgain }: Props) {
+export function ResultCard({ init, win, social, onSocial, onPlayAgain }: Props) {
   // A logged-out win carries no server results, and a reload of a solved puzzle carries none at all.
   const given = win && win.results.players > 0 ? win.results : null;
   const [fetched, setFetched] = useState<ResultsResponse | null>(null);
@@ -159,9 +167,8 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   // Posting a comment and joining are the player's own separate choices; neither is needed to keep playing.
-  const [commented, setCommented] = useState(init.player.commented);
+  const { commented, joined } = social;
   const [posting, setPosting] = useState<Sending>('idle');
-  const [joined, setJoined] = useState(init.subscribed);
   const [joining, setJoining] = useState<Sending>('idle');
   const send = (call: () => Promise<{ ok: boolean }>, state: (s: Sending) => void, done: () => void) => {
     state('busy');
@@ -253,16 +260,16 @@ export function ResultCard({ init, win, onPlayAgain }: Props) {
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {init.loggedIn && !commented ? (
-            <Button className={primary} disabled={posting === 'busy'} onClick={() => send(api.comment, setPosting, () => setCommented(true))}>
+            <Button className={primary} disabled={posting === 'busy'} onClick={() => send(api.comment, setPosting, () => onSocial({ commented: true }))}>
               {posting === 'busy' ? 'Posting…' : 'Comment my result'}
             </Button>
           ) : (
-            <Button className={primary} onClick={(e) => closeGame(e.nativeEvent)}>
+            <Button className={primary} onClick={(e) => (postId ? goToPost(postId) : closeGame(e.nativeEvent))}>
               {commented ? 'See the comments' : 'Discuss the line'}
             </Button>
           )}
           {init.loggedIn && !joined && subreddit && (
-            <Button className={secondary} disabled={joining === 'busy'} onClick={() => send(api.subscribe, setJoining, () => setJoined(true))}>
+            <Button className={secondary} disabled={joining === 'busy'} onClick={() => send(api.subscribe, setJoining, () => onSocial({ joined: true }))}>
               Join r/{subreddit}
             </Button>
           )}

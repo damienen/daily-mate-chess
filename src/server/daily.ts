@@ -1,9 +1,10 @@
 import { reddit, redis } from '@devvit/web/server';
 import { postTitle, puzzleNumber } from '../shared/daily';
 import { puzzleFor } from './puzzles';
+import { setStickyId } from './store';
 
 const COMMENT =
-  "Talking through the line? Please put moves in spoiler tags, like `>!Qh7+!<`, so nobody gets it by accident. How many tries did it take you?";
+  "Talking through the line? Please put moves in spoiler tags, like `>!Qh7+!<`, so nobody gets it by accident. How many tries did it take you? Results posted from the game land under this comment.";
 const UNKNOWN = 'created-unknown';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -49,7 +50,9 @@ export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postI
     }
   }
   try {
-    await (await reddit.submitComment({ id: post.id, text: COMMENT, runAs: 'APP' })).distinguish(true);
+    const sticky = await reddit.submitComment({ id: post.id, text: COMMENT, runAs: 'APP' });
+    await sticky.distinguish(true);
+    await setStickyId(n, sticky.id);
   } catch (e) {
     console.error('sticky comment failed', e);
   }

@@ -1,5 +1,5 @@
 import { redis } from '@devvit/web/server';
-import { DAY, nextStreak, score, shownStreak, unscore, type StreakRecord } from '../shared/daily';
+import { nextStreak, puzzleDate, score, shownStreak, unscore, type StreakRecord } from '../shared/daily';
 import type { LeaderRow, PlayerState, ResultsResponse, Streak } from '../shared/types';
 
 const uKey = (n: number, userId: string) => `u:${n}:${userId}`;
@@ -58,19 +58,27 @@ export async function recordWin(a: {
   userId: string;
   username: string;
   moves: number;
+  tries?: number; // the game's own count: kept when higher, for a try whose request never arrived
   line?: string[]; // both sides' moves in SAN, kept for the player's comment
   nowMs: number;
 }): Promise<{ tries: number; streak: Streak }> {
   const key = uKey(a.n, a.userId);
   // Atomic claim on `moves`: only the request that creates it records stats.
   const won = (await redis.hSetNX(key, 'moves', String(a.moves))) === 1;
-  if (won) await redis.hSet(key, { solved: '1', at: String(a.nowMs), ...(a.line?.length ? { line: a.line.join(' ') } : {}) });
+  if (won) {
+    const counted = Number((await redis.hGet(key, 'tries')) ?? 0);
+    await redis.hSet(key, {
+      at: String(a.nowMs),
+      tries: String(Math.max(counted, a.tries ?? 0, 1)),
+      ...(a.line?.length ? { line: a.line.join(' ') } : {}),
+    });
+  }
   const h = await redis.hGetAll(key);
   const tries = Number(h.tries ?? 1) || 1;
   const moves = Number(h.moves);
   const at = Number(h.at ?? a.nowMs);
   // Idempotent (same member, same score), so a retry repairs a row lost to a crash after the claim.
-  await redis.zAdd(lbKey(a.n), { member: a.username, score: score(tries, moves, Math.floor((at % DAY) / 1000)) });
+  await redis.zAdd(lbKey(a.n), { member: a.username, score: score(tries, moves, Math.max(0, Math.floor((at - puzzleDate(a.n).getTime()) / 1000))) });
   if (won) {
     // ponytail: a crash between the claim and these increments loses this player's stats counts
     // (exactly-once is kept; they are not repairable without a second claim field).
@@ -120,6 +128,11 @@ export const unclaimComment = (n: number, userId: string) => redis.hDel(uKey(n, 
 const SUBSCRIBED = 'subscribed';
 export const isSubscribed = async (userId: string) => (await redis.hGet(SUBSCRIBED, userId)) !== undefined;
 export const markSubscribed = (userId: string) => redis.hSet(SUBSCRIBED, { [userId]: '1' });
+
+/** The stickied comment under puzzle `n`'s post; result comments are replies to it. */
+const stickyKey = (n: number) => `sticky:${n}`;
+export const setStickyId = (n: number, id: string) => redis.set(stickyKey(n), id);
+export const stickyIdFor = async (n: number) => (await redis.get(stickyKey(n))) ?? null;
 
 /** The post that carries puzzle `n`, if it has been created. */
 export async function postIdFor(n: number): Promise<string | null> {
