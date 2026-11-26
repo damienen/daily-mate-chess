@@ -70,7 +70,7 @@ Full notices and licence texts are in [CREDITS.md](CREDITS.md).
 
 Daily Chess is free software, licensed under GPL-3.0-or-later (see `LICENSE`).
 
-Source code: see the repository linked from the app listing.
+Source code: https://github.com/damienen/daily-chess
 
 ## Development
 
