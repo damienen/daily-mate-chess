@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "daily-chess",
+  "name": "daily-mate-chess",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -35,7 +35,7 @@
     "build": "node tools/prepare.mjs && vite build"
   },
   "dev": {
-    "subreddit": "daily_chess_dev"
+    "subreddit": "daily_mate_chess_dev"
   },
   "permissions": {
     "redis": true,

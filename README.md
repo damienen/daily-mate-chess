@@ -1,4 +1,4 @@
-# Daily Chess
+# Daily Mate
 
 One chess position a day, the same for everyone. You play the side to move and play it out to checkmate against Stockfish. Your score is the number of tries it took.
 
@@ -6,7 +6,7 @@ Every position has a forced mate, so there is always a way through. Finding it i
 
 ## How to play
 
-1. Open today's "Daily Chess" post. The title tells you the puzzle number, who is to move and the length of the mate.
+1. Open today's "Daily Mate" post. The title tells you the puzzle number, who is to move and the length of the mate.
 2. Tap "Play". The board opens with your side at the bottom.
 3. Tap one of your pieces, then tap a highlighted square to move it. Pawns that reach the last rank ask what to promote to.
 4. The opponent replies straight away. Keep going.
@@ -68,9 +68,9 @@ The positions come from the Lichess puzzle database, which is released under CC0
 
 Full notices and licence texts are in [CREDITS.md](CREDITS.md).
 
-Daily Chess is free software, licensed under GPL-3.0-or-later (see `LICENSE`).
+Daily Mate is free software, licensed under GPL-3.0-or-later (see `LICENSE`).
 
-Source code: https://github.com/damienen/daily-chess
+Source code: https://github.com/damienen/daily-mate-chess
 
 ## Development
 

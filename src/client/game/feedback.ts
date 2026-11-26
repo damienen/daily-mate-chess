@@ -4,7 +4,7 @@ import type { GameState } from './core';
 // Sound and haptics for moves. The sounds are synthesized (no audio files to bundle or license) and quiet.
 // Vibration only exists on Android; everywhere else `navigator.vibrate` is missing and nothing happens.
 
-const KEY = 'daily-chess-muted';
+const KEY = 'daily-mate-muted';
 let muted = false;
 try {
   muted = localStorage.getItem(KEY) === '1';

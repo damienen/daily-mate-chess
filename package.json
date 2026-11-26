@@ -1,6 +1,6 @@
 {
   "private": true,
-  "name": "daily-chess",
+  "name": "daily-mate-chess",
   "version": "0.0.0",
   "license": "GPL-3.0-or-later",
   "type": "module",

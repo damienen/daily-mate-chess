@@ -1,4 +1,4 @@
-/* Daily Chess design tokens: the chess column of a newspaper. Black ink on grey-white newsprint, one vermilion accent. */
+/* Daily Mate design tokens: the chess column of a newspaper. Black ink on grey-white newsprint, one vermilion accent. */
 
 /* Fonts are bundled (latin only); the client iframe cannot fetch them. Newsreader's latin variable file is 58 KB,
    so it ships as the two static weights the CSS uses (400 and 600, 22 + 24 KB). Anything asking for 500 gets 400. */

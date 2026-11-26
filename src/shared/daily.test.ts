@@ -36,7 +36,7 @@ test('shownStreak', () => {
 });
 
 test('postTitle', () => {
-  expect(postTitle(5, 'w', 4)).toBe('Daily Chess #6: White to move, mate in 4');
+  expect(postTitle(5, 'w', 4)).toBe('Daily Mate #6: White to move, mate in 4');
 });
 
 test('lineText numbers moves from the position, for either side to move', () => {

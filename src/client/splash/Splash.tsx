@@ -86,7 +86,7 @@ export function Splash() {
   return (
     <main className="splash">
       <header className="flex items-baseline justify-between gap-3 border-b-2 border-ink pb-1.5">
-        <h1 className="text-[13px] font-semibold tracking-[0.18em] whitespace-nowrap uppercase">Daily Chess</h1>
+        <h1 className="text-[13px] font-semibold tracking-[0.18em] whitespace-nowrap uppercase">Daily Mate</h1>
         {puzzle && <span className="truncate font-mono text-[13px] text-ink-2">{puzzleLabel(puzzle.n)}</span>}
       </header>
 

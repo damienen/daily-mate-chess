@@ -28,7 +28,7 @@ export function Frame({ n, side, par, counter, board, panel }: {
     <main className="mx-auto flex h-dvh max-w-[1040px] flex-col gap-3 overflow-hidden px-3 pt-3 pb-3 min-[900px]:px-8 min-[900px]:pt-6">
       <header className="border-b-2 border-ink pb-2">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="text-[13px] font-semibold tracking-[0.18em] uppercase">Daily Chess</h1>
+          <h1 className="text-[13px] font-semibold tracking-[0.18em] uppercase">Daily Mate</h1>
           {n !== null && <span className="font-mono text-[13px] text-ink-2">#{n + 1}</span>}
         </div>
         <div className="mt-0.5 flex items-baseline justify-between gap-3">
