@@ -122,3 +122,12 @@ test('postIdFor only answers a real post id', async () => {
   await redis.set('post:9', 't3_abc');
   expect(await postIdFor(9)).toBe('t3_abc');
 });
+
+test('an overridden day starts with no results from its old puzzle', async () => {
+  await redis.hSet('u:27:a', { tries: '4' });
+  await redis.hSet('stats:27', { players: '1' });
+  expect(await getPlayer(27, 'a')).toMatchObject({ tries: 0, solved: false });
+  expect((await getResults(27, null)).players).toBe(0);
+  expect(await recordTry(27, 'a')).toBe(1);
+  expect(await redis.hGet('u:27b:a', 'tries')).toBe('1');
+});

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Chess } from 'chess.js';
-import { POOL, puzzleFor } from './puzzles';
+import { POOL, puzzleFor, resultsId } from './puzzles';
 
 test('pool size and unique ids', () => {
   expect(POOL.length).toBeGreaterThanOrEqual(60);
@@ -21,4 +21,12 @@ test('week trend: Monday easier than Sunday', () => {
 
 test('puzzleFor wraps', () => {
   expect(puzzleFor(POOL.length).id).toBe(POOL[0]!.id);
+});
+
+test('day 27 (#1) plays the easy entry 14 and keeps its results apart', () => {
+  expect(puzzleFor(27)).toBe(POOL[14]);
+  expect(puzzleFor(27).par).toBe(3);
+  expect(resultsId(27)).toBe('27b');
+  expect(puzzleFor(28)).toBe(POOL[28]);
+  expect(resultsId(28)).toBe('28');
 });

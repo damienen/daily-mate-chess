@@ -76,6 +76,16 @@ export const POOL: Puzzle[] = [
   { id: 'tiQkF', fen: '3b4/1p2q3/p5Q1/5p2/2B2p1k/2P5/PP3P2/6K1 w - - 0 34', side: 'w', par: 5, rating: 2565, gameUrl: 'https://lichess.org/game/9J9K6H8B/black#66' },
 ];
 
+/** Days that play a different pool entry than their own, each with its own name for stored results so the
+ *  new puzzle starts with a clean leaderboard. Day 27 (#1, Sun 6 Dec 2026) is the demo post judges open,
+ *  so it plays entry 14, an easy mate in 3 (rated 911), instead of Sunday's mate in 6. */
+const OVERRIDES: Record<number, { pool: number; resultsId: string }> = {
+  27: { pool: 14, resultsId: '27b' },
+};
+
 export function puzzleFor(n: number): Puzzle {
-  return POOL[n % POOL.length]!;
+  return POOL[(OVERRIDES[n]?.pool ?? n) % POOL.length]!;
 }
+
+/** The name day `n`'s results are stored under. */
+export const resultsId = (n: number): string => OVERRIDES[n]?.resultsId ?? String(n);

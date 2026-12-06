@@ -1,10 +1,11 @@
 import { redis } from '@devvit/web/server';
 import { nextStreak, puzzleDate, score, shownStreak, unscore, type StreakRecord } from '../shared/daily';
 import type { LeaderRow, PlayerState, ResultsResponse, Streak } from '../shared/types';
+import { resultsId } from './puzzles';
 
-const uKey = (n: number, userId: string) => `u:${n}:${userId}`;
-const lbKey = (n: number) => `lb:${n}`;
-const statsKey = (n: number) => `stats:${n}`;
+const uKey = (n: number, userId: string) => `u:${resultsId(n)}:${userId}`;
+const lbKey = (n: number) => `lb:${resultsId(n)}`;
+const statsKey = (n: number) => `stats:${resultsId(n)}`;
 const streakKey = (userId: string) => `streak:${userId}`;
 const BUCKETS = ['t1', 't2', 't3', 't4', 't5', 't6plus'] as const;
 
@@ -140,7 +141,7 @@ export async function approveQuietly(thing: { approve(): Promise<void> }, what: 
 }
 
 /** The stickied comment under puzzle `n`'s post; result comments are replies to it. */
-const stickyKey = (n: number) => `sticky:${n}`;
+const stickyKey = (n: number) => `sticky:${resultsId(n)}`;
 export const setStickyId = (n: number, id: string) => redis.set(stickyKey(n), id);
 export const stickyIdFor = async (n: number) => (await redis.get(stickyKey(n))) ?? null;
 
