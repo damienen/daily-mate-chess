@@ -15,6 +15,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function postIsGone(n: number, postId: string): Promise<boolean> {
   try {
     const post = await reddit.getPostById(postId as `t3_${string}`);
+    console.log(`daily post check #${n}: ${postId} removed=${post.removed} category=${post.removedByCategory} title="${post.title}"`);
     if (post.removed || post.removedByCategory !== undefined) return true;
     if (isOverridden(n) && post.title !== postTitle(n, puzzleFor(n))) {
       await post.delete().catch((e: unknown) => console.error(`could not delete outdated post ${postId}`, e));
@@ -32,6 +33,7 @@ export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postI
   const key = `post:${n}`;
   // The pending claim expires so a crash mid-creation cannot block the day forever.
   const claimed = await redis.set(key, 'pending', { nx: true, expiration: new Date(Date.now() + 60_000) });
+  console.log(`ensureDailyPost n=${n} claimed=${claimed} stored=${claimed ? '' : await redis.get(key)}`);
   if (!claimed) {
     for (let i = 0; i < 25; i++) {
       const v = await redis.get(key);
