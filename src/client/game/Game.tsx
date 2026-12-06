@@ -1,6 +1,6 @@
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { sideName } from '../../shared/daily';
+import { shownNumber, sideName } from '../../shared/daily';
 import type { InitResponse, Side } from '../../shared/types';
 import { Board } from '../board/Board';
 import { PromotionPicker } from '../board/PromotionPicker';
@@ -29,7 +29,7 @@ export function Frame({ n, side, par, counter, board, panel }: {
       <header className="border-b-2 border-ink pb-2">
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="display text-[21px]">Daily Mate</h1>
-          {n !== null && <span className="text-[13px] text-ink-2">#{n + 1}</span>}
+          {n !== null && <span className="text-[13px] text-ink-2">#{shownNumber(n)}</span>}
         </div>
         <div className="mt-0.5 flex items-baseline justify-between gap-3">
           <p className="display min-h-[1em] text-[21px] min-[900px]:text-[31px]">

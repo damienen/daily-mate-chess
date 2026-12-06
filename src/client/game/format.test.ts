@@ -27,8 +27,8 @@ test('splash stats', () => {
 });
 
 test('puzzle label: 1-based number and UTC date', () => {
-  expect(puzzleLabel(0)).toBe('#1 · Mon 9 Nov');
-  expect(puzzleLabel(17)).toBe('#18 · Thu 26 Nov');
+  expect(puzzleLabel(27)).toBe('#1 · Sun 6 Dec');
+  expect(puzzleLabel(30)).toBe('#4 · Wed 9 Dec');
 });
 
 test('sanWords: SAN read aloud', () => {

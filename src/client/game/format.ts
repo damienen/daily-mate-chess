@@ -1,5 +1,5 @@
 // Pure display helpers shared by the splash and the result card. No chess.js here: the splash imports it.
-import { puzzleDate } from '../../shared/daily';
+import { puzzleDate, shownNumber } from '../../shared/daily';
 import type { ResultsResponse } from '../../shared/types';
 
 /** "1 try", "1,204 tries". */
@@ -18,10 +18,10 @@ export function splashStats(r: ResultsResponse): [played: string, pct?: string] 
   return r.firstTryPct === null ? [played] : [played, `${r.firstTryPct}% first try`];
 }
 
-/** "#18 · Thu 26 Nov" (puzzle numbers are 0-based internally; dates are UTC days). */
+/** "#1 · Sun 6 Dec" (see shownNumber; dates are UTC days). */
 export function puzzleLabel(n: number): string {
   const date = puzzleDate(n).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-  return `#${n + 1} · ${date}`;
+  return `#${shownNumber(n)} · ${date}`;
 }
 
 const PIECE: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };

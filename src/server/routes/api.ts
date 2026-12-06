@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { context, reddit } from '@devvit/web/server';
 import { MAX_WIN_MOVES, UCI_MOVE, VERIFY_BUDGET_MS } from '../../shared/constants';
-import { lineText, puzzleNumber } from '../../shared/daily';
+import { lineText, puzzleNumber, shownNumber } from '../../shared/daily';
 import type { ActionResponse, InitResponse, ReplyResponse, TryResponse, WinResponse } from '../../shared/types';
 import { puzzleFor } from '../puzzles';
 import { cachedReply } from '../replies';
@@ -152,7 +152,7 @@ api.post('/comment', async (c) => {
   try {
     const line = await getLine(n, userId);
     const text =
-      `Solved #${n + 1} in ${plural(player.tries, 'try', 'tries')}, mate in ${plural(player.moves ?? 0, 'move', 'moves')}.` +
+      `Solved #${shownNumber(n)} in ${plural(player.tries, 'try', 'tries')}, mate in ${plural(player.moves ?? 0, 'move', 'moves')}.` +
       (line ? `\n\nMy line: >!${lineText(puzzleFor(n).fen, line)}!<` : '');
     // Reddit's rule for score comments: a reply under the post's one stickied comment, out of the discussion's way.
     const parent = ((await stickyIdFor(n)) ?? postId) as typeof postId;

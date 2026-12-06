@@ -63,3 +63,28 @@ test('failed id store after a successful post: later runs create no second post'
   expect(await ensureDailyPost(EPOCH_MS)).toEqual({ n: 0, postId: '', created: false });
   expect(m.submitCustomPost).toHaveBeenCalledTimes(1);
 });
+
+test('a deleted or removed post is replaced once, even by concurrent runs', async () => {
+  const m = mockReddit();
+  const first = await ensureDailyPost(EPOCH_MS);
+  const getPost = vi
+    .spyOn(reddit, 'getPostById')
+    .mockImplementation((async (id: string) => ({ id, removed: id === first.postId, removedByCategory: undefined })) as never);
+  const [a, b] = await Promise.all([ensureDailyPost(EPOCH_MS), ensureDailyPost(EPOCH_MS)]);
+  expect([a.created, b.created].sort()).toEqual([false, true]);
+  expect(a.postId).toBe(b.postId);
+  expect(a.postId).not.toBe(first.postId);
+  expect(m.submitCustomPost).toHaveBeenCalledTimes(2);
+  expect(await ensureDailyPost(EPOCH_MS)).toMatchObject({ postId: a.postId, created: false });
+  expect(getPost).toHaveBeenCalled();
+});
+
+test('a post deleted by its author counts as gone; a failed check does not', async () => {
+  const m = mockReddit();
+  const first = await ensureDailyPost(EPOCH_MS);
+  vi.spyOn(reddit, 'getPostById').mockRejectedValueOnce(new Error('api down'));
+  expect(await ensureDailyPost(EPOCH_MS)).toMatchObject({ postId: first.postId, created: false });
+  vi.spyOn(reddit, 'getPostById').mockImplementation((async (id: string) => ({ id, removed: false, removedByCategory: 'deleted' })) as never);
+  expect(await ensureDailyPost(EPOCH_MS)).toMatchObject({ created: true });
+  expect(m.submitCustomPost).toHaveBeenCalledTimes(2);
+});

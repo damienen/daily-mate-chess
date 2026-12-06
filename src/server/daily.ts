@@ -8,6 +8,18 @@ const COMMENT =
 const UNKNOWN = 'created-unknown';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** True when the day's post was deleted or removed, so the day needs a new one. A failed check says no:
+ *  a duplicate post is worse than waiting for the next hourly run. */
+async function postIsGone(postId: string): Promise<boolean> {
+  try {
+    const post = await reddit.getPostById(postId as `t3_${string}`);
+    return post.removed || post.removedByCategory !== undefined;
+  } catch (e) {
+    console.error(`could not check post ${postId}`, e);
+    return false;
+  }
+}
+
 export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postId: string; created: boolean }> {
   const n = puzzleNumber(nowMs);
   const key = `post:${n}`;
@@ -17,6 +29,15 @@ export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postI
     for (let i = 0; i < 25; i++) {
       const v = await redis.get(key);
       if (v === UNKNOWN) return { n, postId: '', created: false };
+      if (v?.startsWith('t3_') && (await postIsGone(v))) {
+        // One run wins the right to replace this post; the others wait for the new one.
+        if (await redis.set(`replaced:${v}`, '1', { nx: true, expiration: new Date(Date.now() + 2 * 86400_000) })) {
+          await redis.del(key);
+          return ensureDailyPost(nowMs);
+        }
+        await sleep(200);
+        continue;
+      }
       if (v && v !== 'pending') return { n, postId: v, created: false };
       if (!v) return ensureDailyPost(nowMs); // claim expired; take it
       await sleep(200);

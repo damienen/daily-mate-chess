@@ -1,4 +1,4 @@
-import { EPOCH_MS } from './constants';
+import { EPOCH_MS, FIRST_SHOWN_N } from './constants';
 import type { Side, Streak } from './types';
 
 export const DAY = 86400000;
@@ -7,6 +7,8 @@ export const sideName = (s: Side) => (s === 'w' ? 'White' : 'Black');
 export function puzzleNumber(nowMs: number): number {
   return Math.max(0, Math.floor((nowMs - EPOCH_MS) / DAY));
 }
+/** The number players see for puzzle `n`. */
+export const shownNumber = (n: number) => n - FIRST_SHOWN_N + 1;
 export function puzzleDate(n: number): Date {
   return new Date(EPOCH_MS + n * DAY);
 }
@@ -30,7 +32,7 @@ export function shownStreak(rec: StreakRecord | null, today: number): Streak {
   return { current: rec.last >= today - 1 ? rec.current : 0, best: rec.best };
 }
 export function postTitle(n: number, side: Side, par: number): string {
-  return `Daily Mate #${n + 1}: ${sideName(side)} to move, mate in ${par}`;
+  return `Daily Mate #${shownNumber(n)}: ${sideName(side)} to move, mate in ${par}`;
 }
 /** SAN moves with move numbers, starting from the position's own: "27. Qa5+ Kb7 28. Nd6+". */
 export function lineText(startFen: string, sans: string[]): string {
