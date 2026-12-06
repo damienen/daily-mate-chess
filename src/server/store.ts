@@ -129,6 +129,16 @@ const SUBSCRIBED = 'subscribed';
 export const isSubscribed = async (userId: string) => (await redis.hGet(SUBSCRIBED, userId)) !== undefined;
 export const markSubscribed = (userId: string) => redis.hSet(SUBSCRIBED, { [userId]: '1' });
 
+/** Approves something the app posted, so it skips the mod queue (new subreddits filter a lot). The app
+ *  installs as a moderator; if approving fails, the post or comment still exists, so only log it. */
+export async function approveQuietly(thing: { approve(): Promise<void> }, what: string): Promise<void> {
+  try {
+    await thing.approve();
+  } catch (e) {
+    console.error(`could not approve ${what}`, e);
+  }
+}
+
 /** The stickied comment under puzzle `n`'s post; result comments are replies to it. */
 const stickyKey = (n: number) => `sticky:${n}`;
 export const setStickyId = (n: number, id: string) => redis.set(stickyKey(n), id);

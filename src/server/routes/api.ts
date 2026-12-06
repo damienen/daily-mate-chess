@@ -6,6 +6,7 @@ import type { ActionResponse, InitResponse, ReplyResponse, TryResponse, WinRespo
 import { puzzleFor } from '../puzzles';
 import { cachedReply } from '../replies';
 import {
+  approveQuietly,
   claimComment,
   getLine,
   getPlayer,
@@ -157,6 +158,7 @@ api.post('/comment', async (c) => {
     // Reddit's rule for score comments: a reply under the post's one stickied comment, out of the discussion's way.
     const parent = ((await stickyIdFor(n)) ?? postId) as typeof postId;
     const comment = await reddit.submitComment({ id: parent, text, runAs: 'USER' });
+    await approveQuietly(comment, `result comment ${comment.id}`);
     // Until the app is approved, Reddit posts user actions from the app's account for everyone but the
     // owner, so say whose result it is.
     const username = await currentUsername();

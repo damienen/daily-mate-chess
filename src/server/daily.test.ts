@@ -10,11 +10,12 @@ const test = createDevvitTest();
 function mockReddit() {
   let i = 0;
   const distinguish = vi.fn(async () => {});
+  const approve = vi.fn(async () => {});
   const submitCustomPost = vi
     .spyOn(reddit, 'submitCustomPost')
-    .mockImplementation((async () => ({ id: `t3_p${++i}` })) as never);
-  const submitComment = vi.spyOn(reddit, 'submitComment').mockImplementation((async () => ({ distinguish })) as never);
-  return { submitCustomPost, submitComment, distinguish };
+    .mockImplementation((async () => ({ id: `t3_p${++i}`, approve })) as never);
+  const submitComment = vi.spyOn(reddit, 'submitComment').mockImplementation((async () => ({ id: 't1_s', distinguish, approve })) as never);
+  return { submitCustomPost, submitComment, distinguish, approve };
 }
 
 test('concurrent calls create one post; next day creates another', async () => {
@@ -25,6 +26,7 @@ test('concurrent calls create one post; next day creates another', async () => {
   expect(a.postId).toBe(b.postId);
   expect(m.submitCustomPost).toHaveBeenCalledTimes(1);
   expect(m.distinguish).toHaveBeenCalledWith(true);
+  expect(m.approve).toHaveBeenCalledTimes(2); // the post and its sticky comment
   const next = await ensureDailyPost(t + 86400_000);
   expect(next).toMatchObject({ n: 1, created: true });
   expect(next.postId).not.toBe(a.postId);
@@ -87,4 +89,12 @@ test('a post deleted by its author counts as gone; a failed check does not', asy
   vi.spyOn(reddit, 'getPostById').mockImplementation((async (id: string) => ({ id, removed: false, removedByCategory: 'deleted' })) as never);
   expect(await ensureDailyPost(EPOCH_MS)).toMatchObject({ created: true });
   expect(m.submitCustomPost).toHaveBeenCalledTimes(2);
+});
+
+test('a failed approve keeps the post and its sticky comment', async () => {
+  const m = mockReddit();
+  m.approve.mockRejectedValue(new Error('not a mod'));
+  const r = await ensureDailyPost(EPOCH_MS);
+  expect(r.created).toBe(true);
+  expect(m.distinguish).toHaveBeenCalledWith(true);
 });

@@ -1,7 +1,7 @@
 import { reddit, redis } from '@devvit/web/server';
 import { postTitle, puzzleNumber } from '../shared/daily';
 import { puzzleFor } from './puzzles';
-import { setStickyId } from './store';
+import { approveQuietly, setStickyId } from './store';
 
 const COMMENT =
   "Talking through the line? Please put moves in spoiler tags, like `>!Qh7+!<`, so nobody gets it by accident. How many tries did it take you? Results posted from the game land under this comment.";
@@ -70,8 +70,10 @@ export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postI
       return { n, postId: post.id, created: true };
     }
   }
+  await approveQuietly(post, `post ${post.id}`);
   try {
     const sticky = await reddit.submitComment({ id: post.id, text: COMMENT, runAs: 'APP' });
+    await approveQuietly(sticky, `sticky comment ${sticky.id}`);
     await sticky.distinguish(true);
     await setStickyId(n, sticky.id);
   } catch (e) {
