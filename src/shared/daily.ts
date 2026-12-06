@@ -31,8 +31,17 @@ export function shownStreak(rec: StreakRecord | null, today: number): Streak {
   if (!rec) return { current: 0, best: 0 };
   return { current: rec.last >= today - 1 ? rec.current : 0, best: rec.best };
 }
-export function postTitle(n: number, side: Side, par: number): string {
-  return `Daily Mate #${shownNumber(n)}: ${sideName(side)} to move, mate in ${par}`;
+/** A word for the puzzle's Lichess rating. The pool's weekday bands fall into these: Monday Easy, Tuesday and
+ *  Wednesday Medium, Thursday and Friday Hard, Saturday Very hard, Sunday Expert. */
+export function difficulty(rating: number): string {
+  if (rating < 1300) return 'Easy';
+  if (rating < 1700) return 'Medium';
+  if (rating < 2000) return 'Hard';
+  if (rating < 2300) return 'Very hard';
+  return 'Expert';
+}
+export function postTitle(n: number, p: { side: Side; par: number; rating: number }): string {
+  return `Daily Mate #${shownNumber(n)} (${difficulty(p.rating)}): ${sideName(p.side)} to move, mate in ${p.par}`;
 }
 /** SAN moves with move numbers, starting from the position's own: "27. Qa5+ Kb7 28. Nd6+". */
 export function lineText(startFen: string, sans: string[]): string {

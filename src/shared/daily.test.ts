@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { EPOCH_MS } from './constants';
-import { lineText, nextStreak, postTitle, puzzleDate, puzzleNumber, score, shownStreak, unscore } from './daily';
+import { difficulty, lineText, nextStreak, postTitle, puzzleDate, puzzleNumber, score, shownStreak, unscore } from './daily';
 
 const D = 86400000;
 
@@ -36,7 +36,14 @@ test('shownStreak', () => {
 });
 
 test('postTitle', () => {
-  expect(postTitle(32, 'w', 4)).toBe('Daily Mate #6: White to move, mate in 4');
+  expect(postTitle(32, { side: 'w', par: 4, rating: 1500 })).toBe('Daily Mate #6 (Medium): White to move, mate in 4');
+  expect(postTitle(27, { side: 'w', par: 3, rating: 911 })).toBe('Daily Mate #1 (Easy): White to move, mate in 3');
+});
+
+test('difficulty bands', () => {
+  expect([1299, 1300, 1699, 1700, 1999, 2000, 2299, 2300].map(difficulty)).toEqual([
+    'Easy', 'Medium', 'Medium', 'Hard', 'Hard', 'Very hard', 'Very hard', 'Expert',
+  ]);
 });
 
 test('lineText numbers moves from the position, for either side to move', () => {

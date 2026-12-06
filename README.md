@@ -48,6 +48,8 @@ Difficulty follows the week. Monday is the easiest, Sunday the hardest.
 - Wednesday and Thursday: mate in 4
 - Friday, Saturday and Sunday: mate in 5 or more, with rising difficulty
 
+Each post's title gives the puzzle's difficulty, from its Lichess puzzle rating: Easy (under 1300), Medium (1300 to 1699), Hard (1700 to 1999), Very hard (2000 to 2299) and Expert (2300 and up). For example: "Daily Mate #2 (Easy): White to move, mate in 3".
+
 ## Fair play
 
 - The opponent always answers the same position the same way, which is what makes tries comparable between players. It is Stockfish searching to a fixed depth every time, so luck plays no part.

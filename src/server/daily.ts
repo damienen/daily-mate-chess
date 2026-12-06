@@ -48,10 +48,10 @@ export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postI
   let post;
   try {
     post = await reddit.submitCustomPost({
-      title: postTitle(n, p.side, p.par),
+      title: postTitle(n, p),
       entry: 'default',
       postData: { n, fen: p.fen, side: p.side, par: p.par },
-      textFallback: { text: `${postTitle(n, p.side, p.par)}. Play it in the Reddit app or on new Reddit.` },
+      textFallback: { text: `${postTitle(n, p)}. Play it in the Reddit app or on new Reddit.` },
     });
   } catch (e) {
     await redis.del(key);
