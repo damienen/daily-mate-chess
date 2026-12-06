@@ -156,7 +156,7 @@
 
 .coord {
   position: absolute;
-  font: 500 max(10px, 2.6cqi) / 1 var(--font-mono);
+  font: 500 max(10px, 2.6cqi) / 1 var(--font-text);
   color: var(--board-ink);
   pointer-events: none;
 }
@@ -227,8 +227,8 @@
 }
 .promo-title {
   margin: 0;
-  font: 600 13px / 1 var(--font-display);
-  letter-spacing: 0.12em;
+  font: 800 17px / 1 var(--font-display);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .promo-row {
@@ -261,7 +261,7 @@
   background: none;
   border: 0;
   color: var(--ink-2);
-  font: 500 12px / 1 var(--font-mono);
+  font: 500 12px / 1 var(--font-text);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;

@@ -40,17 +40,23 @@
 }
 .splash-lines p {
   margin: 0;
-  font-size: clamp(15px, min(6.5cqh, 5.5cqw), 28px);
-  font-weight: 600;
-  line-height: 1.2;
-  min-height: 1.2em; /* holds the line while the puzzle loads */
+  font-family: var(--font-display);
+  font-size: clamp(20px, min(8.5cqh, 7.3cqw), 38px);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  min-height: 1em; /* holds the line while the puzzle loads */
 }
 .splash-lines .splash-blurb {
   display: none;
   margin-top: 0.6em;
   max-width: 26em;
+  font-family: var(--font-text);
   font-size: 15px;
   font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
   line-height: 1.4;
   color: var(--ink-2);
 }
@@ -68,7 +74,9 @@
   border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--on-accent);
-  font: 500 15px / 1 var(--font-mono);
+  font: 800 21px / 1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   cursor: pointer;
 }
 .splash-play:active {

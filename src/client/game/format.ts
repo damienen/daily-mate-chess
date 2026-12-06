@@ -38,6 +38,6 @@ export function sanWords(san: string): string {
 }
 
 // Button looks shared by the game screen.
-const btn = 'min-h-11 rounded-sm px-4 font-mono text-[14px] font-medium';
+const btn = 'min-h-11 rounded-sm px-4 text-[14px] font-medium';
 export const primary = `${btn} bg-accent text-on-accent active:opacity-85 disabled:opacity-60`;
 export const secondary = `${btn} border border-ink active:bg-paper-2 disabled:border-ink-2/40 disabled:text-ink-2/60`;

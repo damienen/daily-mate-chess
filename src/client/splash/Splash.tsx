@@ -86,8 +86,8 @@ export function Splash() {
   return (
     <main className="splash">
       <header className="flex items-baseline justify-between gap-3 border-b-2 border-ink pb-1.5">
-        <h1 className="text-[13px] font-semibold tracking-[0.18em] whitespace-nowrap uppercase">Daily Mate</h1>
-        {puzzle && <span className="truncate font-mono text-[13px] text-ink-2">{puzzleLabel(puzzle.n)}</span>}
+        <h1 className="display text-[21px] whitespace-nowrap">Daily Mate</h1>
+        {puzzle && <span className="truncate text-[13px] text-ink-2">{puzzleLabel(puzzle.n)}</span>}
       </header>
 
       <div className="splash-body">
@@ -117,7 +117,7 @@ export function Splash() {
         </div>
       </div>
 
-      <footer className="flex min-h-5 items-baseline justify-between gap-3 font-mono text-[13px] text-ink-2">
+      <footer className="flex min-h-5 items-baseline justify-between gap-3 text-[13px] text-ink-2">
         {footer}
         {todayId ? (
           <button type="button" className="shrink-0 py-1 whitespace-nowrap text-ink underline underline-offset-3" onClick={() => goToPost(todayId)}>

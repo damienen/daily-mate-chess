@@ -1,27 +1,28 @@
-/* Daily Mate design tokens: the chess column of a newspaper. Black ink on grey-white newsprint, one vermilion accent. */
+/* Daily Mate design tokens: a chess club's scoreboard. Black ink on grey-white paper, one vermilion accent. */
 
-/* Fonts are bundled (latin only); the client iframe cannot fetch them. Newsreader's latin variable file is 58 KB,
-   so it ships as the two static weights the CSS uses (400 and 600, 22 + 24 KB). Anything asking for 500 gets 400. */
+/* Fonts are bundled (latin only); the client iframe cannot fetch them. Two families, static weights only:
+   Big Shoulders Display 800 for headings (tall, condensed capitals, like a chess club's scoreboard) and
+   Public Sans 400/600 for text and numbers (tabular figures). */
 @font-face {
-  font-family: 'Newsreader';
+  font-family: 'Big Shoulders Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url('@fontsource/big-shoulders-display/files/big-shoulders-display-latin-800-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Public Sans';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url('@fontsource/newsreader/files/newsreader-latin-400-normal.woff2') format('woff2');
+  src: url('@fontsource/public-sans/files/public-sans-latin-400-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Newsreader';
+  font-family: 'Public Sans';
   font-style: normal;
   font-display: swap;
   font-weight: 600;
-  src: url('@fontsource/newsreader/files/newsreader-latin-600-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+  src: url('@fontsource/public-sans/files/public-sans-latin-600-normal.woff2') format('woff2');
 }
 
 /* Contrast ratios are WCAG 2 (relative luminance), computed from these hex values. */
@@ -71,8 +72,8 @@
 
 /* Theme-independent tokens; static so they are always emitted as :root variables for plain CSS too. */
 @theme static {
-  --font-display: 'Newsreader', Georgia, serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --font-text: 'Public Sans', system-ui, sans-serif;
   --radius-sm: 2px;
 }
 
@@ -80,9 +81,20 @@ html,
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Headings, the wordmark and the Play button: condensed capitals. Sizes run about a third larger than
+   text would, because the face is so narrow. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
 }
 
 /* Notices arrive with a short fade, never a jump. */

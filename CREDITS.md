@@ -14,10 +14,10 @@
 
 Both fonts are bundled as WOFF2 files from the `@fontsource` npm packages and are licensed under the SIL Open Font License, Version 1.1, reproduced in full below.
 
-- **Newsreader** (`@fontsource/newsreader`, latin, weights 400 and 600):
-  Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
-- **IBM Plex Mono** (`@fontsource/ibm-plex-mono`, latin, weight 500):
-  Copyright 2017 IBM Corp. All rights reserved.
+- **Big Shoulders Display** (`@fontsource/big-shoulders-display`, latin, weight 800):
+  Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+- **Public Sans** (`@fontsource/public-sans`, latin, weights 400 and 600):
+  Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans)
 
     This Font Software is licensed under the SIL Open Font License, Version 1.1.
     This license is copied below, and is also available with a FAQ at:

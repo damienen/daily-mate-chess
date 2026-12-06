@@ -14,9 +14,10 @@
 
 .lb-title {
   margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 /* One grid for the whole list (rows are subgrids), so the tries and moves columns line up down the list. */
@@ -40,7 +41,7 @@
 }
 .lb-rank,
 .lb-score {
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -66,7 +67,7 @@
 /* "you: #57" spans the rank and name columns. */
 .lb-you {
   grid-column: span 2;
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
   font-size: 13px;
 }
 .lb-gap {
@@ -111,7 +112,7 @@
 .hist-n {
   padding-top: 2px;
   border-top: 1px solid var(--ink);
-  font: 500 12px / 1.2 var(--font-mono);
+  font: 500 12px / 1.2 var(--font-text);
   text-align: center;
   color: var(--ink-2);
 }

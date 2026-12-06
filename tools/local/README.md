@@ -25,6 +25,7 @@ npm run local            # http://localhost:5173/splash.html and /game.html
 | --- | --- |
 | `LOCAL_LOGGED_OUT=1` | no `userId`, `getCurrentUsername` returns `undefined` |
 | `LOCAL_SEED=1` | before the first API request, fills the served puzzle with 40 fake players through the real `store.ts` functions, so stats and the leaderboard look populated |
+| `LOCAL_SOLVED=1` | with `LOCAL_SEED=1`, also records a 3-try win for `local_player`, so the splash and the game open on the result card |
 | `LOCAL_PUZZLE=<n>` | serve puzzle `n` (0-based) as the post's puzzle instead of today's; exercises archive posts |
 
 PowerShell: `$env:LOCAL_SEED=1; npm run local`. Bash: `LOCAL_SEED=1 npm run local`.

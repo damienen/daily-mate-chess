@@ -28,18 +28,18 @@ export function Frame({ n, side, par, counter, board, panel }: {
     <main className="mx-auto flex h-dvh max-w-[1040px] flex-col gap-3 overflow-hidden px-3 pt-3 pb-3 min-[900px]:px-8 min-[900px]:pt-6">
       <header className="border-b-2 border-ink pb-2">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="text-[13px] font-semibold tracking-[0.18em] uppercase">Daily Mate</h1>
-          {n !== null && <span className="font-mono text-[13px] text-ink-2">#{n + 1}</span>}
+          <h1 className="display text-[21px]">Daily Mate</h1>
+          {n !== null && <span className="text-[13px] text-ink-2">#{n + 1}</span>}
         </div>
         <div className="mt-0.5 flex items-baseline justify-between gap-3">
-          <p className="min-h-[1.25em] text-[18px] leading-tight font-semibold min-[900px]:text-[23px]">
+          <p className="display min-h-[1em] text-[21px] min-[900px]:text-[31px]">
             {side && par !== null && (
               <>
-                {sideName(side)} to move · <span className="text-accent-text">Mate in {par}</span>
+                {sideName(side)} to move · <span className="whitespace-nowrap text-accent-text">Mate in {par}</span>
               </>
             )}
           </p>
-          <p className="text-[18px] leading-tight font-semibold tabular-nums whitespace-nowrap min-[900px]:text-[23px]">{counter}</p>
+          <p className="display text-[21px] whitespace-nowrap min-[900px]:text-[31px]">{counter}</p>
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-4 min-[900px]:flex-row min-[900px]:items-start min-[900px]:gap-8">
@@ -68,7 +68,7 @@ function MoveList({ state, startFen, side }: { state: GameState; startFen: strin
   return (
     // column-reverse keeps the newest moves in view when the list outgrows its box
     <div className="flex h-full flex-col-reverse overflow-y-auto">
-      <p className="mb-auto font-mono text-[15px] leading-relaxed min-[900px]:text-[17px]" aria-label="Moves">
+      <p className="mb-auto text-[15px] leading-relaxed min-[900px]:text-[17px]" aria-label="Moves">
         {groups.map((g) => (
           <span key={g.label} className="mr-3 inline-block whitespace-nowrap">
             <span className="mr-1 text-ink-2">{g.label}</span>
@@ -168,7 +168,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
       );
     else if (state.phase === 'submitting')
       notice = (
-        <p className="animate-pulse font-mono text-[14px] text-ink-2" role="status">
+        <p className="animate-pulse text-[14px] text-ink-2" role="status">
           Checking your mate…
         </p>
       );
@@ -183,7 +183,7 @@ export function Game({ init, opponent }: { init: InitResponse; opponent: () => O
               Restart
             </Button>
             {state.phase === 'error' && <span className="text-[13px] text-ink-2">Restart ends this try.</span>}
-            <Button className="ml-auto min-h-11 font-mono text-[13px] text-ink-2 underline underline-offset-4" aria-pressed={!muted} onClick={sound.toggle}>
+            <Button className="ml-auto min-h-11 text-[13px] text-ink-2 underline underline-offset-4" aria-pressed={!muted} onClick={sound.toggle}>
               Sound {muted ? 'off' : 'on'}
             </Button>
           </div>

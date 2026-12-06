@@ -28,7 +28,11 @@ async function seed(server: ViteDevServer) {
     for (let t = 0; t < tries; t++) await store.recordTry(n, userId);
     await store.recordWin({ n, today, userId, username, moves: par + Math.floor(rnd() * 5), nowMs: EPOCH_MS + today * 86400000 + rnd() * 86399000 });
   }
-  console.log(`[local] seeded 40 fake players for puzzle #${n}`);
+  if (process.env.LOCAL_SOLVED === '1') {
+    for (let t = 0; t < 3; t++) await store.recordTry(n, 't2_local');
+    await store.recordWin({ n, today, userId: 't2_local', username: 'local_player', moves: par + 1, nowMs: Date.now() });
+  }
+  console.log(`[local] seeded 40 fake players for puzzle #${n}${process.env.LOCAL_SOLVED === '1' ? ' and a 3-try win for local_player' : ''}`);
 }
 
 const serverRoutes = (): Plugin => ({

@@ -64,7 +64,7 @@ The positions come from the Lichess puzzle database, which is released under CC0
 - Opponent: [Stockfish](https://stockfishchess.org/), run in the browser as WebAssembly through the stockfish.js build.
 - Positions: the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0).
 - Chess pieces: the "cburnett" set by Colin M.L. Burnett.
-- Fonts: Newsreader and IBM Plex Mono (SIL Open Font License).
+- Fonts: Big Shoulders Display and Public Sans (SIL Open Font License).
 
 Full notices and licence texts are in [CREDITS.md](CREDITS.md).
 

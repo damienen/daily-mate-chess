@@ -39,7 +39,7 @@ function NewPuzzle({ n }: { n: number }) {
     };
   }, [n, id]);
   return (
-    <p className="font-mono text-[14px]">
+    <p className="text-[14px]">
       {id ? (
         <>
           A new puzzle is up.{' '}
@@ -68,7 +68,7 @@ function Countdown({ n }: { n: number }) {
   }, [end]);
   if (left <= 0) return <NewPuzzle n={n} />;
   return (
-    <p className="font-mono text-[14px] text-ink-2">
+    <p className="text-[14px] text-ink-2">
       Next puzzle in <span className="text-ink tabular-nums">{clock(left)}</span>
     </p>
   );
@@ -202,7 +202,7 @@ export function ResultCard({ init, win, social, onSocial, onPlayAgain }: Props) 
     // A fresh win waits a beat so the mate is seen on the board first.
     <section className={`result flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto ${win ? 'result-fresh' : ''}`} aria-labelledby="result-title">
       <div className="flex flex-col gap-1">
-        <h2 id="result-title" ref={heading} tabIndex={-1} className="text-[21px] leading-tight font-semibold outline-none min-[900px]:text-[26px]">
+        <h2 id="result-title" ref={heading} tabIndex={-1} className="display text-[28px] outline-none min-[900px]:text-[35px]">
           {moves !== null ? `Mate in ${count(moves, 'move', 'moves')}` : 'Solved'} · {count(tries, 'try', 'tries')}
         </h2>
         {moves !== null && (
@@ -241,7 +241,7 @@ export function ResultCard({ init, win, social, onSocial, onPlayAgain }: Props) 
             </Button>
           </p>
         ) : (
-          <p className="animate-pulse font-mono text-[14px] text-ink-2">Loading the leaderboard…</p>
+          <p className="animate-pulse text-[14px] text-ink-2">Loading the leaderboard…</p>
         )}
       </div>
 
@@ -273,7 +273,7 @@ export function ResultCard({ init, win, social, onSocial, onPlayAgain }: Props) 
               Join r/{subreddit}
             </Button>
           )}
-          <Button className={`min-h-11 font-mono text-[13px] text-ink-2 ${link}`} onClick={onPlayAgain}>
+          <Button className={`min-h-11 text-[13px] text-ink-2 ${link}`} onClick={onPlayAgain}>
             Play again
           </Button>
         </div>
