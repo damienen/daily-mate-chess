@@ -87,5 +87,8 @@ export function puzzleFor(n: number): Puzzle {
   return POOL[(OVERRIDES[n]?.pool ?? n) % POOL.length]!;
 }
 
+/** True for a day whose puzzle was swapped (see OVERRIDES). */
+export const isOverridden = (n: number): boolean => n in OVERRIDES;
+
 /** The name day `n`'s results are stored under. */
 export const resultsId = (n: number): string => OVERRIDES[n]?.resultsId ?? String(n);

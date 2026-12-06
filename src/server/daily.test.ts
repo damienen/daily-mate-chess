@@ -98,3 +98,19 @@ test('a failed approve keeps the post and its sticky comment', async () => {
   expect(r.created).toBe(true);
   expect(m.distinguish).toHaveBeenCalledWith(true);
 });
+
+test('a post from before a day\'s puzzle was swapped is deleted and replaced', async () => {
+  const m = mockReddit();
+  const t = EPOCH_MS + 27 * 86400_000;
+  const old = await ensureDailyPost(t);
+  const del = vi.fn(async () => {});
+  vi.spyOn(reddit, 'getPostById').mockImplementation((async (id: string) =>
+    id === old.postId
+      ? { id, removed: false, removedByCategory: undefined, title: 'Daily Mate #1: Black to move, mate in 6', delete: del }
+      : { id, removed: false, removedByCategory: undefined, title: m.submitCustomPost.mock.calls.at(-1)![0].title, delete: del }) as never);
+  const r = await ensureDailyPost(t);
+  expect(r).toMatchObject({ n: 27, created: true });
+  expect(del).toHaveBeenCalledTimes(1);
+  expect(m.submitCustomPost.mock.calls.at(-1)![0].title).toBe('Daily Mate #1 (Easy): White to move, mate in 3');
+  expect(await ensureDailyPost(t)).toMatchObject({ postId: r.postId, created: false });
+});

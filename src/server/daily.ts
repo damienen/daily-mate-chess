@@ -1,6 +1,6 @@
 import { reddit, redis } from '@devvit/web/server';
 import { postTitle, puzzleNumber } from '../shared/daily';
-import { puzzleFor } from './puzzles';
+import { isOverridden, puzzleFor } from './puzzles';
 import { approveQuietly, setStickyId } from './store';
 
 const COMMENT =
@@ -8,12 +8,19 @@ const COMMENT =
 const UNKNOWN = 'created-unknown';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** True when the day's post was deleted or removed, so the day needs a new one. A failed check says no:
- *  a duplicate post is worse than waiting for the next hourly run. */
-async function postIsGone(postId: string): Promise<boolean> {
+/** True when the day's post was deleted or removed, so the day needs a new one. Also true for a day whose
+ *  puzzle was swapped after its post went up (the title no longer matches): that post shows the old
+ *  position, so the app deletes it as its author. A failed check says no: a duplicate post is worse than
+ *  waiting for the next hourly run. */
+async function postIsGone(n: number, postId: string): Promise<boolean> {
   try {
     const post = await reddit.getPostById(postId as `t3_${string}`);
-    return post.removed || post.removedByCategory !== undefined;
+    if (post.removed || post.removedByCategory !== undefined) return true;
+    if (isOverridden(n) && post.title !== postTitle(n, puzzleFor(n))) {
+      await post.delete().catch((e: unknown) => console.error(`could not delete outdated post ${postId}`, e));
+      return true;
+    }
+    return false;
   } catch (e) {
     console.error(`could not check post ${postId}`, e);
     return false;
@@ -29,7 +36,7 @@ export async function ensureDailyPost(nowMs: number): Promise<{ n: number; postI
     for (let i = 0; i < 25; i++) {
       const v = await redis.get(key);
       if (v === UNKNOWN) return { n, postId: '', created: false };
-      if (v?.startsWith('t3_') && (await postIsGone(v))) {
+      if (v?.startsWith('t3_') && (await postIsGone(n, v))) {
         // One run wins the right to replace this post; the others wait for the new one.
         if (await redis.set(`replaced:${v}`, '1', { nx: true, expiration: new Date(Date.now() + 2 * 86400_000) })) {
           await redis.del(key);
